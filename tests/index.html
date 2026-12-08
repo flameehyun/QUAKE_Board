@@ -25,7 +25,12 @@
     (async () => {
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const fx = await (await fetch('../fixtures/failures.json', { cache: 'no-store' })).json();
-      const results = await CoreTests.run(Core, fx.fixtures);
+      const t04 = {};
+      for (const f of Core.T04_FILES) {
+        const j = await (await fetch(`../fixtures/t04/${f}.json`, { cache: 'no-store' })).json();
+        t04[j.fixture_id] = j;
+      }
+      const results = await CoreTests.run(Core, fx.fixtures, t04);
       const passed = results.filter((r) => r.pass).length;
       document.getElementById('summary').textContent = `${results.length}개 중 ${passed}개 통과${passed === results.length ? '' : ` · ${results.length - passed}개 실패`}`;
       document.getElementById('rows').innerHTML = results.map((r) => `<tr>

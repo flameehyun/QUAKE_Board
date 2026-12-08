@@ -6,7 +6,12 @@ const { run } = require('./tests.js');
 
 (async () => {
   const fx = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'failures.json'), 'utf8'));
-  const results = await run(Core, fx.fixtures);
+  const t04 = {};
+  for (const f of Core.T04_FILES) {
+    const j = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 't04', `${f}.json`), 'utf8'));
+    t04[j.fixture_id] = j;
+  }
+  const results = await run(Core, fx.fixtures, t04);
   for (const r of results) console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.name}  — ${r.detail}`);
   const failed = results.filter((r) => !r.pass).length;
   console.log(`\n${results.length - failed}/${results.length} passed`);

@@ -19,7 +19,7 @@
     },
   });
 
-  async function run(Core, failureFixtures) {
+  async function run(Core, failureFixtures, t04) {
     const results = [];
     const test = async (id, name, fn) => {
       try {
@@ -165,6 +165,32 @@
       if (!problems.some((p) => p.includes('비밀값'))) throw new Error('거부하지 않음');
       return problems.find((p) => p.includes('비밀값'));
     });
+
+    // ----- T04 공개 fixture (과제 공개 자산, 해시 대조 후 원본 그대로 사용) -----
+    if (t04) {
+      const fail = (s) => s.steps.filter((x) => !x.pass).map((x) => `${x.id}: ${x.checks.filter((c) => !c.ok).map((c) => `${c.k}=${c.actual}(기대 ${c.expected})`).join(', ')}`).join(' / ');
+      await test('t04-success', 'T04 정상·일별 저장: D1-A → D1-B(같은 행 갱신) → D2(새 행, 변화 15)', async () => {
+        const s = Core.evalRun(t04, Core.T04_SEQ.success);
+        if (s.steps.some((x) => !x.pass)) throw new Error(fail(s));
+        return `행 ${s.rows.length}건 · 저장값 ${s.lastGood.value} · 변화 ${s.delta}`;
+      });
+      await test('t04-failures', 'T04 실패 5종: 각각 D1-A·D1-B 뒤 재생 → stale / 해당 error_code, 105와 행 1건 유지', async () => {
+        return Core.T04_SEQ.failures.map((id) => {
+          const s = Core.evalRun(t04, [...Core.T04_SEQ.baseline, id]);
+          if (s.steps.some((x) => !x.pass)) throw new Error(fail(s));
+          return s.status.error_code;
+        }).join(', ');
+      });
+      await test('t04-recover', 'T04 오류 뒤 회복: TIMEOUT 뒤 RECOVER-D2 → fresh / none, 행 2건, 2026-08-25 새 행 1건, 120', async () => {
+        const mid = Core.evalRun(t04, Core.T04_SEQ.recovery);
+        if (mid.status.freshness !== 'stale' || mid.status.error_code !== 'timeout' || mid.rows.length !== 1 || mid.lastGood.value !== 105) throw new Error('복구 전 상태가 stale/timeout·1건·105가 아님');
+        const s = Core.evalApply(mid, t04[Core.T04_SEQ.retry]);
+        if (s.steps.some((x) => !x.pass)) throw new Error(fail(s));
+        const added = s.rows.filter((r) => !mid.rows.some((m) => m.date === r.date));
+        if (added.length !== 1 || added[0].date !== '2026-08-25') throw new Error(`새 행 ${added.length}건`);
+        return `${s.status.freshness} / ${s.status.error_code} · 행 ${s.rows.length}건 · 변화 +${s.delta}`;
+      });
+    }
 
     return results;
   }

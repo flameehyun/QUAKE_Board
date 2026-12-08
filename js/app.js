@@ -8,6 +8,8 @@
     publicRecords: {},   // data/records.json → records
     publicError: null,
     fixtures: [],        // fixtures/failures.json
+    t04: {},             // fixtures/t04/*.json (과제 공개 자산)
+    replay: null,
     view: {},            // 데이터셋별 화면 상태 { status, origin, loading, synthetic, lastCheck }
     selected: null,
     tab: 'records',
@@ -170,7 +172,7 @@
         ? `화면의 값은 <b>마지막 정상값</b>(조회 ${esc(fmtStamp(st.lastGood.fetchedAt))})이며 <b>오래된 값(stale)</b>이에요. 지우지 않고 유지합니다.`
         : '아직 받은 정상값이 없어서 보여줄 값이 없어요.';
       html = `<div class="banner-box error">${tag}
-        <p class="banner-title"><b>실패 · ${esc(def.title)}</b> <code>error_code: ${esc(st.errorCode)}</code> <code>status: ${esc(st.freshness)}</code></p>
+        <p class="banner-title"><b>실패 · ${esc(def.title)}</b> <code>error_code: ${esc(Core.contractCode(st.errorCode))}</code> <code>status: ${esc(st.freshness)}</code> <span class="muted small">세부 ${esc(st.errorCode)}</span></p>
         <p><b>무슨 일인가요?</b> ${esc(st.error.message)}</p>
         <p><b>다음 조치</b> ${esc(def.action)}</p>
         <p>${keep}</p>
@@ -213,7 +215,7 @@
       : '–';
     const srcTz = lg && ds.map.timezone ? Core.getPath(lg.raw, ds.map.timezone) : null;
     $('metaTz').innerHTML = `${esc(Core.TIMEZONE_LABEL)}${srcTz ? `<br><span class="muted small">출처가 밝힌 시간대: ${esc(srcTz)}</span>` : ''}`;
-    $('metaStatus').innerHTML = `${chip(st.freshness, v.loading)} <code>error_code: ${esc(st.errorCode)}</code>`;
+    $('metaStatus').innerHTML = `${chip(st.freshness, v.loading)} <code>error_code: ${esc(Core.contractCode(st.errorCode))}</code>`;
     $('evSummary').textContent = lg
       ? `USGS · 출처 시각 ${fmtStamp(lg.sourceTime).slice(11)} · 조회 ${fmtStamp(lg.fetchedAt).slice(11)} · Asia/Seoul (UTC+9)`
       : '아직 받은 값이 없어요';
@@ -288,11 +290,69 @@
       <details class="raw"><summary>원본 응답 전체 보기</summary><pre>${esc(JSON.stringify(lg.raw, null, 2))}</pre></details>`;
   }
 
+
+  // ---------- T04 공개 fixture 재생 (합성 평가 상태 · 실제 기록/화면값과 분리) ----------
+  const REPLAY_LABEL = {
+    'T04-TIMEOUT': '느린 응답', 'T04-AUTH-401': '401 거절', 'T04-RATE-429': '호출 제한',
+    'T04-OFFLINE': '오프라인', 'T04-SCHEMA-BREAK': '형식 변경',
+  };
+  function replayRun(ids, title) {
+    try {
+      S.replay = { ...Core.evalRun(S.t04, ids), title };
+    } catch (e) {
+      S.replay = { error: e.message };
+    }
+    renderReplay();
+  }
+  function replayRetry() {
+    if (!S.replay || !S.replay.status) return;
+    S.replay = { ...Core.evalApply(S.replay, S.t04[Core.T04_SEQ.retry]), title: `${S.replay.title} → 다시 시도` };
+    renderReplay();
+  }
+  function renderReplay() {
+    const ready = Core.T04_FILES.length === Object.keys(S.t04).length;
+    $('replayActions').innerHTML = ready ? `
+      <button type="button" class="btn small" data-replay="success">정상·일별 저장</button>
+      ${Core.T04_SEQ.failures.map((id) => `<button type="button" class="btn small" data-replay="fail" data-id="${id}">실패: ${esc(REPLAY_LABEL[id])}</button>`).join('')}
+      <button type="button" class="btn small" data-replay="recovery">오류 뒤 회복</button>
+      <button type="button" class="btn small ghost" data-replay="reset">reset</button>`
+      : '<p class="empty">공개 fixture 파일을 읽지 못했어요.</p>';
+    const r = S.replay;
+    if (!r || !r.status) {
+      $('replayState').innerHTML = r && r.error ? `<p class="empty">${esc(r.error)}</p>` : '<p class="muted small">버튼을 누르면 reset 뒤 정해진 순서로 재생해요. 각 단계가 fixture의 expected와 맞는지 바로 대조합니다.</p>';
+      return;
+    }
+    const st = r.status;
+    const lg = r.lastGood;
+    const stale = st.freshness === 'stale';
+    const fmtDelta = (d) => (d == null ? '—' : `${d > 0 ? '+' : ''}${d}`);
+    const allOk = r.steps.every((s) => s.pass);
+    $('replayState').innerHTML = `
+      <div class="replay-status ${stale ? 'is-stale' : 'is-fresh'}">
+        <p class="banner-title"><b>${esc(r.title)}</b> <span class="chip ${stale ? 'stale' : 'fresh'}">${stale ? '오래된 값 (stale)' : '최신 (fresh)'}</span>
+          <code>status: ${esc(st.freshness)}</code> <code>error_code: ${esc(st.error_code)}</code></p>
+        <p>마지막 정상값 <b class="num">${lg ? esc(lg.value) : '—'}</b> ${lg ? esc(lg.unit) : ''} · 일별 행 <b>${r.rows.length}건</b> · 전일 대비 <b>${fmtDelta(r.delta)}</b>
+          ${stale ? ' · 실패여도 정상값과 행은 지우지 않았어요.' : ''}</p>
+        ${stale ? '<button type="button" class="btn primary" data-replay="retry">다시 시도 (T04-RECOVER-D2 재생)</button>' : ''}
+      </div>
+      <div class="table-wrap"><table class="tbl">
+        <caption class="muted small">합성 일별 행 (signal_id + record_date 당 1건)</caption>
+        <thead><tr><th>record_id</th><th>record_date</th><th>값</th><th>단위</th><th>마지막 조회</th><th>갱신 횟수</th></tr></thead>
+        <tbody>${r.rows.map((x) => `<tr><td class="code">${esc(x.recordId)}</td><td>${esc(x.date)}</td><td class="num">${esc(x.value)}</td><td>${esc(x.unit)}</td><td class="code">${esc(x.fetchedAt)}</td><td>${esc(x.runs)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="table-wrap"><table class="tbl">
+        <caption class="muted small">재생 단계와 expected 대조 ${allOk ? '<span class="chip fresh">모두 일치</span>' : '<span class="chip error">불일치 있음</span>'}</caption>
+        <thead><tr><th>#</th><th>fixture</th><th>status / error_code</th><th>행</th><th>저장값</th><th>변화</th><th>대조</th></tr></thead>
+        <tbody>${r.steps.map((s, i) => `<tr><td>${i + 1}</td><td class="code">${esc(s.id)}</td><td class="code">${esc(s.status.freshness)} / ${esc(s.status.error_code)}${s.retryAfter ? ` <span class="muted small">retry-after ${esc(s.retryAfter)}s</span>` : ''}</td>
+          <td>${s.rowCount}</td><td class="num">${s.storedValue ?? '—'}</td><td>${fmtDelta(s.delta)}</td>
+          <td>${s.pass ? '<span class="chip fresh">일치</span>' : `<span class="chip error">불일치</span> <span class="small">${esc(s.checks.filter((c) => !c.ok).map((c) => `${c.k} ${c.actual}≠${c.expected}`).join(', '))}</span>`}</td></tr>`).join('')}</tbody>
+      </table></div>`;
+  }
   function renderFixtures() {
     $('fixtureButtons').innerHTML = S.fixtures.map((fx) => `
       <button type="button" class="fixture" data-fixture="${esc(fx.id)}">
         <span class="fixture-name">${esc(fx.label)}</span>
-        <code>${esc(fx.expect)}</code>
+        <code>error_code: ${esc(Core.contractCode(fx.expect))}</code>
         <span class="muted small">${esc(fx.description)}</span>
       </button>`).join('') || '<p class="empty">fixture 파일을 읽지 못했어요.</p>';
   }
@@ -367,6 +427,18 @@
     $('banner').addEventListener('click', (e) => {
       if (e.target.closest('[data-action="retry"]')) check(S.selected);
     });
+    $('replayActions').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-replay]');
+      if (!b) return;
+      const k = b.dataset.replay;
+      if (k === 'success') replayRun(Core.T04_SEQ.success, '정상·일별 저장');
+      else if (k === 'fail') replayRun([...Core.T04_SEQ.baseline, b.dataset.id], `실패: ${REPLAY_LABEL[b.dataset.id]}`);
+      else if (k === 'recovery') replayRun(Core.T04_SEQ.recovery, '오류 뒤 회복');
+      else { S.replay = null; renderReplay(); }
+    });
+    $('replayState').addEventListener('click', (e) => {
+      if (e.target.closest('[data-replay="retry"]')) replayRetry();
+    });
     $('fixtureButtons').addEventListener('click', (e) => {
       const b = e.target.closest('[data-fixture]');
       if (!b) return;
@@ -408,8 +480,15 @@
     } catch (e) {
       S.fixtures = [];
     }
+    try {
+      const t04 = await Promise.all(Core.T04_FILES.map((f) => loadJson(`fixtures/t04/${f}.json`)));
+      t04.forEach((j) => { S.t04[j.fixture_id] = j; });
+    } catch (e) {
+      S.t04 = {};
+    }
     $('footer').innerHTML = `공개 데이터만 사용하며 개인정보나 비밀키를 저장하지 않습니다.<br>${allDatasets().map((d) => esc(d.attribution)).join(' · ')}`;
     renderFixtures();
+    renderReplay();
 
     const list = allDatasets();
     if (!list.length) { $('dsName').textContent = '데이터셋이 없어요'; return; }

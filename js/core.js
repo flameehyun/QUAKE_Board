@@ -279,6 +279,110 @@
     };
   }
 
+  // ---------- T04 공개 fixture 재생 (합성 평가 상태 · 실제 기록과 분리) ----------
+  // 화면에 보이는 error_code는 과제 계약 어휘를 씁니다. 내부 코드는 더 자세한 설명용입니다.
+  const CONTRACT_CODE = {
+    TIMEOUT: 'timeout', AUTH_REJECTED: 'auth', RATE_LIMITED: 'rate_limit', OFFLINE: 'offline',
+    NETWORK_ERROR: 'offline', SCHEMA_CHANGED: 'schema_error', NO_DATA: 'schema_error', HTTP_ERROR: 'schema_error',
+  };
+  const contractCode = (code) => CONTRACT_CODE[code] || code;
+  const T04_FILES = ['normal-d1-a', 'normal-d1-b', 'normal-d2', 'timeout', 'auth-401', 'rate-429', 'offline', 'schema-break', 'recover-d2'];
+  const T04_SEQ = {
+    baseline: ['T04-NORMAL-D1-A', 'T04-NORMAL-D1-B'],
+    success: ['T04-NORMAL-D1-A', 'T04-NORMAL-D1-B', 'T04-NORMAL-D2'],
+    failures: ['T04-TIMEOUT', 'T04-AUTH-401', 'T04-RATE-429', 'T04-OFFLINE', 'T04-SCHEMA-BREAK'],
+    recovery: ['T04-NORMAL-D1-A', 'T04-NORMAL-D1-B', 'T04-TIMEOUT'],
+    retry: 'T04-RECOVER-D2',
+  };
+  const READING_KEYS = ['signal_id', 'normalized_value', 'unit', 'source_name', 'source_url', 'source_time', 'fetched_at', 'record_timezone', 'record_date'];
+
+  // 정규화 응답 검사: 문제가 없으면 null, 있으면 이유
+  function validateReading(r) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return '응답이 객체가 아님';
+    const keys = Object.keys(r).sort();
+    if (keys.join() !== [...READING_KEYS].sort().join()) return '필드 구성이 다름';
+    if (typeof r.signal_id !== 'string' || !/^[a-z0-9][a-z0-9._-]*$/.test(r.signal_id) || r.signal_id.length > 100) return 'signal_id 형식';
+    if (typeof r.normalized_value !== 'number' || !Number.isFinite(r.normalized_value)) return 'normalized_value가 숫자가 아님';
+    if (typeof r.unit !== 'string' || !r.unit.trim() || typeof r.source_name !== 'string' || !r.source_name.trim()) return 'unit·source_name 비어 있음';
+    if (typeof r.source_url !== 'string' || !/^https:\/\//.test(r.source_url)) return 'source_url이 https가 아님';
+    if (r.source_time !== null && Number.isNaN(Date.parse(r.source_time))) return 'source_time 형식';
+    if (Number.isNaN(Date.parse(r.fetched_at))) return 'fetched_at 형식';
+    if (r.record_timezone !== TIMEZONE) return 'record_timezone이 Asia/Seoul이 아님';
+    if (r.record_date !== kstDateKey(new Date(r.fetched_at))) return 'record_date가 fetched_at의 KST 날짜와 다름';
+    return null;
+  }
+
+  function evalReset() {
+    return { rows: [], lastGood: null, status: null, delta: null, steps: [] };
+  }
+
+  // fixture 한 개 적용. 성공 저장은 실제 조회와 같은 upsertDaily · withChanges 를 씁니다.
+  function evalApply(state, fx) {
+    const t = fx.transport || {};
+    let code = null;
+    if (t.mode === 'timeout' || (t.delay_ms != null && t.deadline_ms != null && t.delay_ms > t.deadline_ms)) code = 'TIMEOUT';
+    else if (t.mode === 'offline') code = 'OFFLINE';
+    else if (t.status === 401 || t.status === 403) code = 'AUTH_REJECTED';
+    else if (t.status === 429) code = 'RATE_LIMITED';
+    else if (!(t.status >= 200 && t.status < 300)) code = 'HTTP_ERROR';
+    const why = code ? null : validateReading(fx.payload);
+    if (why) code = 'SCHEMA_CHANGED';
+
+    let rows = state.rows;
+    let lastGood = state.lastGood;
+    let status;
+    if (!code) {
+      const p = fx.payload;
+      const prev = rows.find((r) => r.date === p.record_date);
+      lastGood = {
+        recordId: prev ? prev.recordId : `${p.signal_id}-${p.record_date}`,
+        date: p.record_date, value: p.normalized_value, unit: p.unit,
+        sourceName: p.source_name, sourceUrl: p.source_url, sourceTime: p.source_time,
+        fetchedAt: p.fetched_at, timezone: p.record_timezone,
+      };
+      rows = upsertDaily(rows, lastGood);
+      status = { freshness: 'fresh', error_code: 'none' };
+    } else {
+      status = { freshness: 'stale', error_code: CONTRACT_CODE[code] };
+    }
+
+    // 전일 대비: 마지막 정상 행과 그 앞 날짜 행 (단위가 다르면 계산하지 않음)
+    const cur = lastGood ? withChanges(rows, 6).find((r) => r.date === lastGood.date) : null;
+    const prevRow = cur && cur.change ? rows.find((r) => r.date === cur.change.from) : null;
+    const delta = cur && cur.change && prevRow && prevRow.unit === cur.unit ? cur.change.delta : null;
+
+    const exp = fx.expected || {};
+    const checks = [
+      ['freshness', status.freshness, exp.freshness],
+      ['error_code', status.error_code, exp.error_code],
+      ['row_count', rows.length, exp.row_count],
+      ['stored_value', lastGood ? lastGood.value : null, exp.stored_value],
+      ['delta', delta == null ? null : Math.abs(delta), exp.delta],
+    ];
+    if (exp.record_date) checks.push(['record_date', lastGood && lastGood.date, exp.record_date]);
+    if (exp.same_record_id_as) {
+      const ref = state.steps.find((s) => s.id === exp.same_record_id_as);
+      checks.push(['same_record_id', lastGood && lastGood.recordId, ref ? ref.recordId : '(앞 단계 없음)']);
+    }
+    const step = {
+      id: fx.fixture_id, virtualNow: fx.virtual_now, status, reason: why,
+      rowCount: rows.length, storedValue: lastGood ? lastGood.value : null, unit: lastGood ? lastGood.unit : null,
+      delta, recordId: lastGood ? lastGood.recordId : null,
+      retryAfter: t.headers && t.headers['retry-after'] ? Number(t.headers['retry-after']) : null,
+      checks: checks.map(([k, actual, expected]) => ({ k, actual, expected, ok: actual === expected })),
+    };
+    step.pass = step.checks.every((c) => c.ok);
+    return { rows, lastGood, status, delta, steps: [...state.steps, step] };
+  }
+
+  // 여러 fixture를 reset 뒤 차례로 재생
+  function evalRun(byId, ids, from) {
+    return ids.reduce((s, id) => {
+      if (!byId[id]) throw new Error(`fixture 없음: ${id}`);
+      return evalApply(s, byId[id]);
+    }, from || evalReset());
+  }
+
   // ---------- 합성 fixture → transport ----------
   function fixtureTransport(fixture) {
     const r = fixture.response || {};
@@ -419,6 +523,8 @@
   return {
     TIMEZONE, TIMEZONE_LABEL, TIMEOUT_MS, ERRORS, SourceError,
     kstDateKey, kstStamp, roundTo, getPath, validateDataset, normalize, fetchDataset,
-    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport, regionOf, regionKo, quakeBreakdown, ZONES, zoneOf,
+    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport,
+    CONTRACT_CODE, contractCode, T04_FILES, T04_SEQ, validateReading, evalReset, evalApply, evalRun,
+    regionOf, regionKo, quakeBreakdown, ZONES, zoneOf,
   };
 });

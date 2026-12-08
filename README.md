@@ -22,7 +22,8 @@ js/app.js                 화면 동작
 js/globe.js               지진 위치 지구본 (d3·세계 지도는 CDN에서 브라우저가 직접 받음, 키 없음)
 datasets.json             데이터셋 정의 (어디서 어떤 필드를 읽는지)
 data/records.json         실제 일별 기록 (수집 스크립트만 수정)
-fixtures/failures.json    합성 실패 fixture 5종
+fixtures/failures.json    합성 실패 fixture 5종 (실제 화면 흉내)
+fixtures/t04/             과제 공개 합성 fixture 9개 (원본 그대로)
 tests/                    자동 테스트 (브라우저: index.html, Node: run.js)
 scripts/collect.js        실제 조회 → data/records.json 저장
 .github/workflows/collect.yml   수동 실행 수집 워크플로
@@ -42,15 +43,28 @@ scripts/collect.js        실제 조회 → data/records.json 저장
 
 ## 실패 다섯 유형 (합성 fixture)
 
-| fixture | error_code | 화면 설명 | 다음 조치 |
-|---|---|---|---|
-| 응답 지연 | `TIMEOUT` | 5초 안에 응답 없음 | 잠시 뒤 재시도 |
-| 401/403 거부 | `AUTH_REJECTED` | HTTP 403 거부 | 이용 정책·인증 요구 변경 확인 |
-| 호출 제한 | `RATE_LIMITED` | HTTP 429, Retry-After 60초 | 안내 시간 뒤 재시도 |
-| 오프라인 | `OFFLINE` | 기기 오프라인 | 네트워크 연결 확인 |
-| 응답 형식 변경 | `SCHEMA_CHANGED` | 예상 필드 없음 | 데이터셋 필드 경로 수정 |
+| fixture | error_code (화면) | 세부 코드 | 화면 설명 | 다음 조치 |
+|---|---|---|---|---|
+| 응답 지연 | `timeout` | `TIMEOUT` | 5초 안에 응답 없음 | 잠시 뒤 재시도 |
+| 401/403 거부 | `auth` | `AUTH_REJECTED` | HTTP 403 거부 | 이용 정책·인증 요구 변경 확인 |
+| 호출 제한 | `rate_limit` | `RATE_LIMITED` | HTTP 429, Retry-After 60초 | 안내 시간 뒤 재시도 |
+| 오프라인 | `offline` | `OFFLINE` | 기기 오프라인 | 네트워크 연결 확인 |
+| 응답 형식 변경 | `schema_error` | `SCHEMA_CHANGED` | 예상 필드 없음 | 데이터셋 필드 경로 수정 |
 
-화면의 **실패 재현** 탭에서 버튼으로 재생합니다. 합성 결과는 일별 기록과 마지막 정상값에 저장되지 않습니다.
+화면의 `error_code`는 과제 계약 어휘(`none`·`timeout`·`auth`·`rate_limit`·`offline`·`schema_error`)를 씁니다. 세부 코드는 설명용으로만 같이 보여요. 화면의 **실패 재현** 탭에서 버튼으로 재생하며, 합성 결과는 일별 기록과 마지막 정상값에 저장되지 않습니다.
+
+## T04 공개 fixture 재생 (과제 공개 자산)
+
+`fixtures/t04/`에는 과제가 공개한 합성 fixture 9개를 **원본 그대로** 넣었습니다. 받은 꾸러미의 `asset-manifest.json` SHA-256과 17개 파일 모두 일치하는 것을 확인했습니다.
+
+- **실패 재현** 탭 맨 위 "T04 공개 fixture 재생" 카드에서 버튼을 누르면, 매번 reset 뒤 정해진 순서로 재생합니다.
+  - 정상·일별 저장: `D1-A → D1-B → D2` (같은 날짜는 같은 record_id 1건, 다음 날짜는 새 행, 변화 15)
+  - 실패 5종: `D1-A → D1-B → 실패 1개` (stale / 해당 error_code, 저장값 105와 행 1건 유지)
+  - 오류 뒤 회복: `D1-A → D1-B → TIMEOUT` 뒤 **다시 시도** 버튼 → `T04-RECOVER-D2` (fresh / none, 행 2건, 2026-08-25 새 행 1건, 저장값 120)
+- 단계마다 fixture의 `expected`(freshness·error_code·row_count·stored_value·delta·record_date·같은 record_id)와 실제 결과를 표로 대조합니다.
+- 재생은 **합성 평가 상태**만 바꿉니다. 실제 지진 값·일별 기록·브라우저 저장소에는 손대지 않습니다.
+- 성공 저장은 실제 조회와 같은 `upsertDaily`·`withChanges` 함수를 씁니다 (`js/core.js`의 `evalApply`).
+- 자동 테스트 `t04-success`·`t04-failures`·`t04-recover`가 같은 순서를 검사합니다.
 
 ## 배포 (GitHub Pages)
 

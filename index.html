@@ -110,6 +110,12 @@
       </section>
 
       <section class="panel tab-panel" data-panel="failures" hidden>
+        <div class="replay">
+          <h3 class="panel-title">T04 공개 fixture 재생 <span class="muted small">과제 공개 자산 9개(fixtures/t04, SHA-256 대조 완료) · 합성 평가 상태만 쓰고 실제 기록과 분리</span></h3>
+          <div id="replayActions" class="replay-actions"></div>
+          <div id="replayState" aria-live="polite"></div>
+        </div>
+        <h3 class="panel-title replay-sub">실제 화면에서 실패 흉내 내기</h3>
         <p class="muted small">합성 fixture(fixtures/failures.json)로 실패 응답을 재생합니다. 실제 데이터 소스는 부르지 않고, 결과는 일별 기록과 마지막 정상값에 저장되지 않아요.</p>
         <div id="fixtureButtons" class="fixture-grid"></div>
         <div class="retry-row">
