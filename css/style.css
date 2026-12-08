@@ -205,8 +205,8 @@ details.raw pre { background: #0f2236; color: #d8e8f7; padding: 12px; border-rad
 #tileTopRegion { font-family: var(--font); font-weight: 700; font-size: 24px; }
 
 /* 지진 위치 지구본 */
-.globe-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 8px 24px; align-items: center; }
-.globe-wrap { max-width: 420px; width: 100%; margin: 0 auto; }
+.globe-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 8px 24px; align-items: center; }
+.globe-wrap { max-width: 300px; width: 100%; margin: 0 auto; }
 #globe { width: 100%; height: auto; display: block; cursor: grab; touch-action: none; }
 #globe.dragging { cursor: grabbing; }
 .g-sphere { fill: #d6e8f7; stroke: var(--line); stroke-width: 1.5; }
@@ -221,4 +221,4 @@ details.raw pre { background: #0f2236; color: #d8e8f7; padding: 12px; border-rad
 .globe-legend li { display: flex; align-items: center; gap: 4px; }
 .globe-legend circle { fill: var(--accent); fill-opacity: .85; stroke: #fff; }
 .globe-legend circle.ring { fill: none; stroke: var(--accent); stroke-width: 1.5; }
-@media (max-width: 760px) { .globe-card { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .globe-card { grid-template-columns: minmax(0, 1fr); } .globe-wrap { max-width: 240px; } }
