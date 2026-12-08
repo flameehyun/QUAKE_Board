@@ -11,7 +11,11 @@
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const W = 420, H = 420, RECENT_MS = 3 * 3600e3;
-  const S = { quakes: [], land: null, rot: [150, -30], drag: false };
+  const S = { quakes: [], land: null, rot: [150, -30], drag: false, hover: null };
+  const tip = document.createElement('div');
+  tip.className = 'globe-tip';
+  tip.hidden = true;
+  svgEl.parentNode.appendChild(tip);
   const svg = d3.select(svgEl).attr('viewBox', `0 0 ${W} ${H}`);
   const proj = d3.geoOrthographic().scale(200).translate([W / 2, H / 2]).clipAngle(90);
   const path = d3.geoPath(proj);
@@ -49,10 +53,10 @@
   // 천천히 회전 (끄는 동안·움직임 줄이기 설정이면 멈춤)
   if (!reduce) {
     let last = 0;
-    d3.timer((t) => { if (!S.drag) S.rot[0] += (t - last) * 0.006; last = t; draw(); });
+    d3.timer((t) => { if (!S.drag && !S.hover) S.rot[0] += (t - last) * 0.006; last = t; draw(); });
   }
   svg.call(d3.drag()
-    .on('start', () => { S.drag = true; svgEl.classList.add('dragging'); })
+    .on('start', () => { hideTip(); S.drag = true; svgEl.classList.add('dragging'); })
     .on('drag', (e) => { S.rot[0] += e.dx * 0.4; S.rot[1] = Math.max(-80, Math.min(80, S.rot[1] - e.dy * 0.4)); draw(); })
     .on('end', () => { S.drag = false; svgEl.classList.remove('dragging'); }));
 
@@ -73,15 +77,39 @@
     const en = sel.enter().append('g').attr('class', 'q');
     en.append('circle').attr('class', 'q-pulse');
     en.append('circle').attr('class', 'q-dot');
-    en.append('title');
+    en.append('circle').attr('class', 'q-hit');
+    en.on('mouseenter', (e, d) => showTip(d)).on('mouseleave', hideTip)
+      .on('click', (e, d) => { e.stopPropagation(); S.hover === d ? hideTip() : showTip(d); });
     gq.selectAll('g.q').order()
       .classed('recent', (d) => d.recent)
       .each(function (d) {
         const g = d3.select(this);
         g.select('.q-dot').attr('r', d.r);
         g.select('.q-pulse').attr('r', d.r).style('opacity', d.recent ? 1 : 0);
-        g.select('title').text(d.text);
+        g.select('.q-hit').attr('r', d.r + 7);
       });
+    if (S.hover && !S.quakes.includes(S.hover)) hideTip();
     draw();
   };
+
+  // 점 설명 카드: 마우스를 올리거나 누르면 회전을 멈추고 점 옆에 표시
+  const escT = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function showTip(d) {
+    S.hover = d;
+    gq.selectAll('g.q').classed('active', (q) => q === d);
+    tip.innerHTML = `<b>${escT(d.text.head)}</b><span>${escT(d.text.place)}</span><span class="t">${escT(d.text.time)}</span>`;
+    tip.hidden = false;
+    const [x, y] = proj(d.coord);
+    const k = svgEl.clientWidth / W;
+    const half = tip.offsetWidth / 2, wrapW = svgEl.clientWidth;
+    tip.style.left = `${Math.max(half - 20, Math.min(wrapW - half + 20, x * k))}px`;
+    tip.style.top = `${y * k}px`;
+    tip.classList.toggle('below', y < H * 0.3);
+  }
+  function hideTip() {
+    S.hover = null;
+    tip.hidden = true;
+    gq.selectAll('g.q').classed('active', false);
+  }
+  svg.on('click', hideTip);
 })();

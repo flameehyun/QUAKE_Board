@@ -89,7 +89,11 @@
     $('bdNote').textContent = lg ? `조회 ${fmtStamp(lg.fetchedAt)} 응답 기준${stale ? ' · 오래된 값 (stale)' : ''}` : '';
     $('breakdown').closest('.breakdown').classList.toggle('is-stale', stale);
     document.querySelector('.summary').classList.toggle('is-stale', stale);
-    window.Globe.update(bd ? lg.raw : null, stale, (p) => `M ${typeof p.mag === 'number' ? p.mag.toFixed(1) : '?'} · ${Core.regionKo(Core.regionOf(p.place)) || Core.regionOf(p.place)} · ${p.place || ''} · ${typeof p.time === 'number' ? fmtStamp(Core.kstStamp(new Date(p.time))) : ''}`);
+    window.Globe.update(bd ? lg.raw : null, stale, (p) => ({
+      head: `M ${typeof p.mag === 'number' ? p.mag.toFixed(1) : '?'} · ${Core.regionKo(Core.regionOf(p.place)) || Core.regionOf(p.place)}`,
+      place: p.place || '위치 미상',
+      time: typeof p.time === 'number' ? fmtStamp(Core.kstStamp(new Date(p.time))) : '',
+    }));
 
     const tile = (id, num, sub) => { $(id).textContent = num; $(`${id}Sub`) && ($(`${id}Sub`).textContent = sub || ''); };
     if (!bd) {
