@@ -310,6 +310,56 @@
     { label: '6.0 이상', min: 6, max: Infinity },
   ];
 
+  // 지역명 한글 표기 (USGS 원문 → 한글). 사전에 없으면 원문 그대로 둡니다 (지어내지 않음).
+  const REGION_KO = {
+    // 미국
+    Alaska: '알래스카', California: '캘리포니아', Nevada: '네바다', Hawaii: '하와이', Idaho: '아이다호', Utah: '유타',
+    Montana: '몬태나', Wyoming: '와이오밍', Oklahoma: '오클라호마', Texas: '텍사스', Washington: '워싱턴주', Oregon: '오리건',
+    'New Mexico': '뉴멕시코', Arizona: '애리조나', Colorado: '콜로라도', Kansas: '캔자스', Arkansas: '아칸소', Tennessee: '테네시',
+    'Puerto Rico': '푸에르토리코', 'U.S. Virgin Islands': '미국령 버진아일랜드', 'British Virgin Islands': '영국령 버진아일랜드',
+    Guam: '괌', 'Northern Mariana Islands': '북마리아나 제도', 'American Samoa': '아메리칸사모아',
+    // 아시아·태평양
+    Japan: '일본', 'South Korea': '대한민국', 'North Korea': '북한', China: '중국', Taiwan: '대만', Russia: '러시아', Mongolia: '몽골',
+    Philippines: '필리핀', Indonesia: '인도네시아', 'Timor Leste': '동티모르', Malaysia: '말레이시아', Myanmar: '미얀마',
+    India: '인도', Nepal: '네팔', Pakistan: '파키스탄', Afghanistan: '아프가니스탄', Tajikistan: '타지키스탄', Kyrgyzstan: '키르기스스탄',
+    Kazakhstan: '카자흐스탄', Uzbekistan: '우즈베키스탄', Iran: '이란', Iraq: '이라크', Turkey: '튀르키예', 'Türkiye': '튀르키예',
+    'Papua New Guinea': '파푸아뉴기니', 'Solomon Islands': '솔로몬 제도', Vanuatu: '바누아투', Fiji: '피지', Tonga: '통가', Samoa: '사모아',
+    'New Caledonia': '뉴칼레도니아', 'Wallis and Futuna': '왈리스 푸투나', 'New Zealand': '뉴질랜드', Australia: '호주',
+    'Mariana Islands': '마리아나 제도', 'Kermadec Islands': '케르마데크 제도', 'Fiji Islands': '피지 제도',
+    "D'Entrecasteaux Islands": '당트르카스토 제도', 'Macquarie Island': '매쿼리섬', 'Kuril Islands': '쿠릴 열도',
+    // 아메리카
+    Canada: '캐나다', Mexico: '멕시코', Guatemala: '과테말라', 'El Salvador': '엘살바도르', Honduras: '온두라스', Nicaragua: '니카라과',
+    'Costa Rica': '코스타리카', Panama: '파나마', Colombia: '콜롬비아', Venezuela: '베네수엘라', Ecuador: '에콰도르', Peru: '페루',
+    Bolivia: '볼리비아', Chile: '칠레', Argentina: '아르헨티나', Brazil: '브라질', Cuba: '쿠바', Jamaica: '자메이카', Haiti: '아이티',
+    'Dominican Republic': '도미니카 공화국', 'Antigua and Barbuda': '앤티가 바부다', 'Saint Eustatius and Saba': '신트외스타티위스·사바',
+    'Galapagos Islands': '갈라파고스 제도', 'Easter Island': '이스터섬',
+    // 유럽·아프리카·기타
+    Greece: '그리스', Italy: '이탈리아', Iceland: '아이슬란드', Portugal: '포르투갈', Spain: '스페인', Algeria: '알제리', Morocco: '모로코',
+    Somalia: '소말리아', Ethiopia: '에티오피아', Kenya: '케냐', Tanzania: '탄자니아',
+    'South Sandwich Islands': '사우스샌드위치 제도', 'Prince Edward Islands': '프린스에드워드 제도', 'Antarctic Peninsula': '남극반도',
+    'Mid-Atlantic Ridge': '대서양 중앙 해령', 'East Pacific Rise': '동태평양 해팽', 'West Chile Rise': '서칠레 해팽',
+    'Indian Ridge': '인도양 해령', 'Pacific-Antarctic Ridge': '태평양-남극 해령',
+  };
+  const DIR_KO = { north: '북쪽', south: '남쪽', east: '동쪽', west: '서쪽', northeast: '북동쪽', northwest: '북서쪽', southeast: '남동쪽', southwest: '남서쪽' };
+  const SIDE_KO = { northern: '북부', southern: '남부', central: '중부', eastern: '동부', western: '서부', southeast: '남동', southwest: '남서', northeast: '북동', northwest: '북서' };
+
+  // "Alaska" → "알래스카", "south of the Fiji Islands" → "피지 제도 남쪽", "Tonga region" → "통가 부근",
+  // "northern Mid-Atlantic Ridge" → "대서양 중앙 해령 북부". 모르면 null
+  function regionKo(name) {
+    if (typeof name !== 'string') return null;
+    const n = name.trim();
+    if (REGION_KO[n]) return REGION_KO[n];
+    let m = n.match(/^(north|south|east|west|northeast|northwest|southeast|southwest) of (?:the )?(.+)$/i);
+    if (m) { const base = regionKo(m[2]); return base ? `${base} ${DIR_KO[m[1].toLowerCase()]}` : null; }
+    m = n.match(/^(.+) region$/i);
+    if (m) { const base = regionKo(m[1]); return base ? `${base} 부근` : null; }
+    m = n.match(/^(off|near) the (?:east |west |north |south )?coast of (.+)$/i);
+    if (m) { const base = regionKo(m[2]); return base ? `${base} 앞바다` : null; }
+    m = n.match(/^(northern|southern|central|eastern|western|southeast|southwest|northeast|northwest) (.+)$/i);
+    if (m) { const base = regionKo(m[2]); return base ? `${base} ${SIDE_KO[m[1].toLowerCase()]}` : null; }
+    return null;
+  }
+
   // "12 km NNE of Pāhala, Hawaii" → "Hawaii", "Kermadec Islands region" → 그대로
   function regionOf(place) {
     if (typeof place !== 'string' || !place.trim()) return '위치 미상';
@@ -346,6 +396,6 @@
   return {
     TIMEZONE, TIMEZONE_LABEL, TIMEOUT_MS, ERRORS, SourceError,
     kstDateKey, kstStamp, roundTo, getPath, validateDataset, normalize, fetchDataset,
-    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport, regionOf, quakeBreakdown,
+    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport, regionOf, regionKo, quakeBreakdown,
   };
 });

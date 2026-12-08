@@ -143,6 +143,13 @@
       return '지역 4곳 · 규모 2/1/1/1 · 합계 5 = count 5';
     });
 
+    // --- 지역명 한글 표기 ---
+    await test('region-ko', '지역명 한글 표기: 사전·방향·부근 처리, 모르는 지역은 원문 유지(null)', async () => {
+      const got = ['Alaska', 'south of the Fiji Islands', 'Tonga region', 'northern Mid-Atlantic Ridge', 'Synthetic Land'].map(Core.regionKo);
+      eq(got, ['알래스카', '피지 제도 남쪽', '통가 부근', '대서양 중앙 해령 북부', null], '변환 결과');
+      return got.map(String).join(' · ');
+    });
+
     // --- 비밀값 차단 ---
     await test('no-secret-url', '주소에 키·토큰이 있는 데이터셋은 등록 거부', async () => {
       const bad = { ...DS, url: 'https://example.com/api?serviceKey=abc' };

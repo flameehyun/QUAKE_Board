@@ -99,20 +99,21 @@
     }
     // 요약 타일
     $('tileMaxMag').textContent = bd.strongest ? `M ${bd.strongest.mag.toFixed(1)}` : '–';
-    $('tileMaxPlace').textContent = bd.strongest ? `${bd.strongest.place} · ${fmtStamp(bd.strongest.time).slice(5)}` : '';
+    $('tileMaxPlace').textContent = bd.strongest ? `${Core.regionKo(Core.regionOf(bd.strongest.place)) ? `${Core.regionKo(Core.regionOf(bd.strongest.place))} · ` : ''}${bd.strongest.place} · ${fmtStamp(bd.strongest.time).slice(5)}` : '';
     const topR = bd.regions[0];
-    tile('tileTopRegion', topR ? topR.name : '–', topR ? `${topR.count}건 · 전체의 ${Math.round((topR.count / bd.total) * 100)}%` : '');
+    const ko = (n) => Core.regionKo(n) || n;
+    tile('tileTopRegion', topR ? ko(topR.name) : '–', topR ? `${topR.name !== ko(topR.name) ? `${topR.name} · ` : ''}${topR.count}건 · 전체의 ${Math.round((topR.count / bd.total) * 100)}%` : '');
     const m4 = bd.bands.slice(1).reduce((s, b) => s + b.count, 0);
     tile('tileM4', `${m4}건`, `전체 ${bd.total}건 중 ${bd.total ? Math.round((m4 / bd.total) * 100) : 0}%`);
 
     // 막대 (한 계열: 범례 없이 제목이 이름, 숫자는 글자색, 막대마다 마우스 설명)
-    const rows = (items, max, total) => items.map((r) => `<li class="${r.cls || ''}" title="${esc(r.name)}: ${r.count}건 (${Math.round((r.count / total) * 100)}%)">
+    const rows = (items, max, total) => items.map((r) => `<li class="${r.cls || ''}" title="${esc(r.orig ? `${r.name} (USGS: ${r.orig})` : r.name)}: ${r.count}건 (${Math.round((r.count / total) * 100)}%)">
         <span class="bd-name">${esc(r.name)}</span>
         <span class="bd-bar" aria-hidden="true">${r.cls === 'bd-rest' ? '' : `<span style="width:${(r.count / max) * 100}%"></span>`}</span>
         <span class="bd-num">${r.count}</span></li>`).join('');
     const TOP = 7;
     const rest = bd.regions.slice(TOP);
-    const regionItems = bd.regions.slice(0, TOP).concat(rest.length ? [{ name: `그 밖의 ${rest.length}개 지역`, count: rest.reduce((s, r) => s + r.count, 0), cls: 'bd-rest' }] : []);
+    const regionItems = bd.regions.slice(0, TOP).map((r) => ({ name: ko(r.name), orig: r.name, count: r.count })).concat(rest.length ? [{ name: `그 밖의 ${rest.length}개 지역`, count: rest.reduce((s, r) => s + r.count, 0), cls: 'bd-rest' }] : []);
     const rmax = Math.max(1, ...bd.regions.map((r) => r.count));
     const bmax = Math.max(1, ...bd.bands.map((b) => b.count));
     $('breakdown').innerHTML = `
@@ -120,7 +121,7 @@
         <div class="card">
           <h4>지역별 <span class="muted small">${bd.regions.length}개 지역 · 단위 건</span></h4>
           <ol class="bd-list">${rows(regionItems, rmax, bd.total)}</ol>
-          <p class="muted small card-foot">지역명은 USGS 표기 그대로예요 (위치 설명의 마지막 부분).</p>
+          <p class="muted small card-foot">지역은 USGS 위치 설명의 마지막 부분을 한글로 옮긴 거예요. 막대에 마우스를 올리면 원문이 보여요. 사전에 없는 지역은 원문 그대로 둬요.</p>
         </div>
         <div class="card">
           <h4>규모별 <span class="muted small">단위 건</span></h4>
