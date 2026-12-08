@@ -271,7 +271,7 @@
       return { freshness: 'fresh', errorCode: 'none', error: null, lastGood: outcome.record, checkedAt: outcome.record.fetchedAt };
     }
     return {
-      freshness: lastGood ? 'stale' : 'none',
+      freshness: 'stale', // 계약상 실패는 항상 stale (정상값이 없으면 화면은 '값 없음' 안내)
       errorCode: outcome.error.code,
       error: { code: outcome.error.code, message: outcome.error.message, retryAfter: outcome.error.retryAfter || null },
       lastGood,

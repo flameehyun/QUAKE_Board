@@ -239,7 +239,7 @@ code{font-family:var(--mono);font-size:11.5px}
         <div class="det-h"><div><span class="k">지진</span><h3>지난 24시간 전 세계 지진 수</h3></div></div>
         <div class="ban err mark" data-n="1">
           <span class="synth">합성 fixture 재생: 호출 제한</span>
-          <b>실패 · 호출 제한 <code>error_code: RATE_LIMITED</code> <code>status: stale</code></b>
+          <b>실패 · 호출 제한 <code>error_code: rate_limit</code> <code>status: stale</code></b>
           <p><b>무슨 일인가요?</b> 호출 한도를 넘었어요 (HTTP 429, 60초 뒤 재시도 가능).</p>
           <p><b>다음 조치</b> 안내된 시간이 지난 뒤 다시 시도하세요.</p>
           <p>화면의 값은 마지막 정상값(조회 2026-12-09 10:40:05 KST)이며 오래된 값(stale)이에요.</p>
@@ -247,18 +247,18 @@ code{font-family:var(--mono);font-size:11.5px}
         </div>
         <div class="hero mark" data-n="2">
           <div><div class="big stale">47<small>건</small></div><span class="chip c-st">오래된 값 (stale) · 마지막 정상값</span></div>
-          <dl class="meta"><div><dt>출처 시각</dt><dd>2026-12-09 10:39:11 KST</dd></div><div><dt>조회 시각</dt><dd>2026-12-09 10:40:05 KST<br><small>마지막 시도 10:52:18 (실패)</small></dd></div><div><dt>상태</dt><dd><span class="chip c-st">stale</span> <code>RATE_LIMITED</code></dd></div></dl>
+          <dl class="meta"><div><dt>출처 시각</dt><dd>2026-12-09 10:39:11 KST</dd></div><div><dt>조회 시각</dt><dd>2026-12-09 10:40:05 KST<br><small>마지막 시도 10:52:18 (실패)</small></dd></div><div><dt>상태</dt><dd><span class="chip c-st">stale</span> <code>rate_limit</code></dd></div></dl>
         </div>
         <div class="pan stale-bd"><b>지역별 · 규모별 정리</b> <small>조회 10:40:05 응답 기준 · 오래된 값 (stale)</small>
           <ol class="bars" style="margin-top:6px"><li><span>Alaska</span><i style="--w:100%"></i><b>15건</b></li><li><span>California</span><i style="--w:47%"></i><b>7건</b></li></ol></div>
         <div class="tabs"><span>일별 기록</span><span>원본·저장·화면 대조</span><span class="on">실패 재현</span><span>관측 로그</span><span>데이터셋 정의</span></div>
         <div class="pan mark" data-n="4">
           <table><thead><tr><th>fixture</th><th>error_code</th><th>설명</th></tr></thead><tbody>
-            <tr><td>응답 지연</td><td><code>TIMEOUT</code></td><td>응답 없음 → 5초 뒤 시간 초과</td></tr>
-            <tr><td>401/403 거부</td><td><code>AUTH_REJECTED</code></td><td>HTTP 403</td></tr>
-            <tr><td>호출 제한</td><td><code>RATE_LIMITED</code></td><td>HTTP 429, Retry-After 60</td></tr>
-            <tr><td>오프라인</td><td><code>OFFLINE</code></td><td>기기 오프라인</td></tr>
-            <tr><td>응답 형식 변경</td><td><code>SCHEMA_CHANGED</code></td><td>HTTP 200, 필드 구조 바뀜</td></tr>
+            <tr><td>응답 지연</td><td><code>timeout</code></td><td>응답 없음 → 5초 뒤 시간 초과</td></tr>
+            <tr><td>401/403 거부</td><td><code>auth</code></td><td>HTTP 403</td></tr>
+            <tr><td>호출 제한</td><td><code>rate_limit</code></td><td>HTTP 429, Retry-After 60</td></tr>
+            <tr><td>오프라인</td><td><code>offline</code></td><td>기기 오프라인</td></tr>
+            <tr><td>응답 형식 변경</td><td><code>schema_error</code></td><td>HTTP 200, 필드 구조 바뀜</td></tr>
           </tbody></table>
         </div>
       </div>

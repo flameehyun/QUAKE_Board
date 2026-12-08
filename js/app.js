@@ -362,7 +362,7 @@
     $('log').innerHTML = rows.length ? `<div class="table-wrap"><table class="tbl">
       <thead><tr><th>시각</th><th>방식</th><th>결과</th><th>걸린 시간</th><th>내용</th></tr></thead>
       <tbody>${rows.map((r) => `<tr><td class="num">${esc(fmtStamp(r.at))}</td><td>${esc(r.mode)}</td>
-        <td>${r.code === 'none' ? '<span class="chip fresh">성공</span>' : `<span class="chip error">${esc(r.code)}</span>`}</td>
+        <td>${r.code === 'none' ? '<span class="chip fresh">성공</span>' : `<span class="chip error">${esc(Core.contractCode(r.code))}</span>`}</td>
         <td class="num">${esc(r.ms)}ms</td><td class="wrap-cell">${esc(r.text)}</td></tr>`).join('')}</tbody>
     </table></div>` : '<p class="empty">아직 조회 기록이 없어요.</p>';
   }
