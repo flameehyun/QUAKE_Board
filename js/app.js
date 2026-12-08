@@ -81,33 +81,53 @@
   }
 
   // ---------- 그리기 ----------
-  // 지역별 · 규모별 정리: 화면 대표값과 같은 응답(마지막 정상값)의 features 목록에서 계산
+  // 지역별 · 규모별 정리 + 요약 타일: 화면 대표값과 같은 응답(마지막 정상값)의 features 목록에서 계산
   function renderBreakdown(v) {
     const lg = v.status.lastGood;
+    const stale = v.status.freshness === 'stale';
     const bd = lg ? Core.quakeBreakdown(lg.raw) : null;
-    $('bdNote').textContent = lg ? `조회 ${fmtStamp(lg.fetchedAt)} 응답 기준${v.status.freshness === 'stale' ? ' · 오래된 값 (stale)' : ''}` : '';
-    $('breakdown').closest('.breakdown').classList.toggle('is-stale', v.status.freshness === 'stale');
-    if (!bd) { $('breakdown').innerHTML = '<p class="empty">아직 정상 응답이 없어요.</p>'; return; }
-    const max = Math.max(1, ...bd.regions.map((r) => r.count));
-    const TOP = 8;
-    const top = bd.regions.slice(0, TOP);
+    $('bdNote').textContent = lg ? `조회 ${fmtStamp(lg.fetchedAt)} 응답 기준${stale ? ' · 오래된 값 (stale)' : ''}` : '';
+    $('breakdown').closest('.breakdown').classList.toggle('is-stale', stale);
+    document.querySelector('.summary').classList.toggle('is-stale', stale);
+
+    const tile = (id, num, sub) => { $(id).textContent = num; $(`${id}Sub`) && ($(`${id}Sub`).textContent = sub || ''); };
+    if (!bd) {
+      ['tileMaxMag', 'tileTopRegion', 'tileM4'].forEach((id) => { $(id).textContent = '–'; });
+      ['tileMaxPlace', 'tileTopRegionSub', 'tileM4Sub'].forEach((id) => { $(id).textContent = ''; });
+      $('breakdown').innerHTML = '<p class="empty">아직 정상 응답이 없어요.</p>';
+      return;
+    }
+    // 요약 타일
+    $('tileMaxMag').textContent = bd.strongest ? `M ${bd.strongest.mag.toFixed(1)}` : '–';
+    $('tileMaxPlace').textContent = bd.strongest ? `${bd.strongest.place} · ${fmtStamp(bd.strongest.time).slice(5)}` : '';
+    const topR = bd.regions[0];
+    tile('tileTopRegion', topR ? topR.name : '–', topR ? `${topR.count}건 · 전체의 ${Math.round((topR.count / bd.total) * 100)}%` : '');
+    const m4 = bd.bands.slice(1).reduce((s, b) => s + b.count, 0);
+    tile('tileM4', `${m4}건`, `전체 ${bd.total}건 중 ${bd.total ? Math.round((m4 / bd.total) * 100) : 0}%`);
+
+    // 막대 (한 계열: 범례 없이 제목이 이름, 숫자는 글자색, 막대마다 마우스 설명)
+    const rows = (items, max, total) => items.map((r) => `<li class="${r.cls || ''}" title="${esc(r.name)}: ${r.count}건 (${Math.round((r.count / total) * 100)}%)">
+        <span class="bd-name">${esc(r.name)}</span>
+        <span class="bd-bar" aria-hidden="true">${r.cls === 'bd-rest' ? '' : `<span style="width:${(r.count / max) * 100}%"></span>`}</span>
+        <span class="bd-num">${r.count}</span></li>`).join('');
+    const TOP = 7;
     const rest = bd.regions.slice(TOP);
-    const restSum = rest.reduce((s, r) => s + r.count, 0);
-    const bar = (name, count, cls) => `<li class="${cls || ''}"><span class="bd-name">${esc(name)}</span><span class="bd-bar"><span style="width:${(count / max) * 100}%"></span></span><span class="bd-num">${count}건</span></li>`;
+    const regionItems = bd.regions.slice(0, TOP).concat(rest.length ? [{ name: `그 밖의 ${rest.length}개 지역`, count: rest.reduce((s, r) => s + r.count, 0), cls: 'bd-rest' }] : []);
+    const rmax = Math.max(1, ...bd.regions.map((r) => r.count));
     const bmax = Math.max(1, ...bd.bands.map((b) => b.count));
     $('breakdown').innerHTML = `
       <div class="bd-grid">
-        <div>
-          <h4>지역별 <span class="muted small">${bd.regions.length}개 지역 · USGS 표기 그대로</span></h4>
-          <ol class="bd-list">${top.map((r) => bar(r.name, r.count)).join('')}${rest.length ? bar(`그 밖의 ${rest.length}개 지역`, restSum, 'bd-rest') : ''}</ol>
+        <div class="card">
+          <h4>지역별 <span class="muted small">${bd.regions.length}개 지역 · 단위 건</span></h4>
+          <ol class="bd-list">${rows(regionItems, rmax, bd.total)}</ol>
+          <p class="muted small card-foot">지역명은 USGS 표기 그대로예요 (위치 설명의 마지막 부분).</p>
         </div>
-        <div>
-          <h4>규모별</h4>
-          <ol class="bd-list bands">${bd.bands.map((b) => `<li><span class="bd-name">M ${esc(b.label)}</span><span class="bd-bar"><span style="width:${(b.count / bmax) * 100}%"></span></span><span class="bd-num">${b.count}건</span></li>`).join('')}</ol>
-          ${bd.strongest ? `<div class="bd-max"><span class="muted small">가장 강한 지진</span><b>M ${esc(bd.strongest.mag.toFixed(1))}</b><span>${esc(bd.strongest.place)}</span><span class="muted small">${esc(fmtStamp(bd.strongest.time))}</span></div>` : ''}
+        <div class="card">
+          <h4>규모별 <span class="muted small">단위 건</span></h4>
+          <ol class="bd-list">${rows(bd.bands.map((b) => ({ name: `M ${b.label}`, count: b.count })), bmax, bd.total)}</ol>
+          <p class="bd-check">지역별 합계 <b>${bd.total}건</b> = 대표값 <code>metadata.count</code> <b>${esc(bd.count)}건</b> ${bd.matches ? '<span class="chip fresh">일치</span>' : '<span class="chip error">불일치</span>'}</p>
         </div>
-      </div>
-      <p class="bd-check">지역별 합계 <b>${bd.total}건</b> · 대표값 <code>metadata.count</code> <b>${esc(bd.count)}건</b> ${bd.matches ? '<span class="chip fresh">일치</span>' : '<span class="chip error">불일치</span>'}</p>`;
+      </div>`;
   }
 
   function renderBanner(ds, v) {
@@ -129,7 +149,7 @@
         <button class="btn primary" type="button" data-action="retry">실제 소스로 다시 시도</button>
       </div>`;
     } else if (st.freshness === 'fresh') {
-      html = `<div class="banner-box ok"><b>정상</b> <code>status: fresh</code> <code>error_code: none</code> ${esc(fmtStamp(st.lastGood.fetchedAt))}에 ${esc(ds.provider || '데이터 소스')}에서 받은 값이에요.</div>`;
+      html = `<div class="banner-box ok compact"><span class="dot" aria-hidden="true"></span><b>정상 수신</b><span>${esc(fmtStamp(st.lastGood.fetchedAt))} · ${esc(ds.provider || '데이터 소스')}</span><span class="banner-codes"><code>status: fresh</code> <code>error_code: none</code></span></div>`;
     } else {
       html = `<div class="banner-box wait"><b>아직 조회하지 않았어요.</b> ${st.lastGood ? '아래 값은 저장된 마지막 정상값이에요.' : ''} <button class="btn small" type="button" data-action="retry">지금 조회</button></div>`;
     }
@@ -145,6 +165,13 @@
       ? '<span class="chip stale">오래된 값 (stale) · 마지막 정상값</span>'
       : st.freshness === 'fresh' ? '<span class="chip fresh">최신 (fresh)</span>' : '';
     document.querySelector('.hero').classList.toggle('is-stale', st.freshness === 'stale');
+    // 전일 대비: 공개 기록이 2일 이상이면 공개 기록, 아니면 이 브라우저 기록의 마지막 두 날짜
+    const pub = publicRows(ds.id);
+    const rows = pub.length >= 2 ? pub : Store.localRecords(ds.id);
+    const last = rows.length >= 2 ? Core.withChanges(rows, ds.decimals).pop() : null;
+    $('heroDelta').innerHTML = last && last.change
+      ? `<span class="delta ${last.change.delta > 0 ? 'up' : last.change.delta < 0 ? 'down' : ''}">전일 대비 ${esc(signed(last.change.delta, ds.decimals))}${esc(lg ? lg.unit : '')}</span> <span class="muted small">(${esc(last.change.from)} → ${esc(last.date)}${pub.length >= 2 ? '' : ' · 이 브라우저 기록'})</span>`
+      : '<span class="muted small">전일 대비는 서로 다른 날짜 기록이 2건 쌓이면 보여요</span>';
 
     $('metaProvider').textContent = ds.provider || '';
     const url = lg ? lg.sourceUrl : ds.url;

@@ -37,24 +37,36 @@
 
       <div id="banner" class="banner" role="status" aria-live="polite"></div>
 
-      <section class="hero" aria-label="현재 값">
-        <div class="hero-value">
-          <span class="value" id="heroValue" data-show="value">–</span>
-          <span class="unit" id="heroUnit" data-show="unit"></span>
-          <span id="heroTag"></span>
+      <!-- 한눈에: 대표값 + 요약 타일 -->
+      <section class="summary" aria-label="한눈에 보기">
+        <div class="tile tile-main hero">
+          <p class="tile-label">지난 24시간 지진 <span class="muted">규모 2.5 이상 · 전 세계</span></p>
+          <div class="hero-value">
+            <span class="value" id="heroValue" data-show="value">–</span>
+            <span class="unit" id="heroUnit" data-show="unit"></span>
+          </div>
+          <p class="tile-foot"><span id="heroTag"></span> <span id="heroDelta"></span></p>
         </div>
+        <div class="tile"><p class="tile-label">가장 강한 지진</p><p class="tile-num" id="tileMaxMag">–</p><p class="tile-sub" id="tileMaxPlace"></p></div>
+        <div class="tile"><p class="tile-label">가장 많이 일어난 지역</p><p class="tile-num" id="tileTopRegion">–</p><p class="tile-sub" id="tileTopRegionSub"></p></div>
+        <div class="tile"><p class="tile-label">규모 4.0 이상</p><p class="tile-num" id="tileM4">–</p><p class="tile-sub" id="tileM4Sub"></p></div>
+      </section>
+
+      <!-- 값의 근거 -->
+      <section class="evidence" aria-labelledby="ev-title">
+        <h3 id="ev-title" class="evidence-title">값의 근거</h3>
         <dl class="meta">
           <div><dt>출처</dt><dd><span id="metaProvider"></span><br><a id="metaUrl" class="url" data-show="url" target="_blank" rel="noopener"></a></dd></div>
-          <div><dt>대상</dt><dd id="metaPlace"></dd></div>
           <div><dt>출처 시각</dt><dd><span id="metaSourceTime" data-show="sourceTime"></span><br><span class="muted small" id="metaSourceRaw"></span></dd></div>
           <div><dt>조회 시각</dt><dd id="metaFetchedAt"></dd></div>
           <div><dt>기준 시간대</dt><dd id="metaTz"></dd></div>
           <div><dt>상태</dt><dd id="metaStatus"></dd></div>
         </dl>
+        <p class="muted small evidence-place">대상: <span id="metaPlace"></span></p>
       </section>
 
-      <section class="panel breakdown" aria-labelledby="bd-title">
-        <h3 class="panel-title" id="bd-title">지역별 · 규모별 정리 <span class="muted small" id="bdNote"></span></h3>
+      <section class="breakdown" aria-labelledby="bd-title">
+        <div class="section-head"><h3 class="panel-title" id="bd-title">어디서, 얼마나 세게</h3><span class="muted small" id="bdNote"></span></div>
         <div id="breakdown"></div>
       </section>
 
