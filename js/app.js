@@ -237,8 +237,9 @@
       <td class="num">${esc(r.date)}</td>
       <td class="num strong">${esc(fmtNum(r.value, d))}</td>
       <td>${esc(r.unit)}</td>
-      <td class="num">${esc(fmtStamp(r.sourceTime))}</td>
-      <td class="num">${esc(fmtStamp(r.fetchedAt))}</td>
+      <td class="num">${esc(fmtStamp(r.sourceTime))}<br><span class="muted small code">${esc(r.sourceTime || '')}</span></td>
+      <td class="num">${esc(fmtStamp(r.fetchedAt))}<br><span class="muted small code">${esc(r.fetchedAt || '')}</span></td>
+      <td class="code wrap-cell small">${r.sourceUrl ? `<a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">${esc(r.sourceUrl)}</a>` : '—'}</td>
       <td class="num">${esc(r.runs || 1)}회</td>
       <td class="num">${r.change ? `<span class="delta ${r.change.delta > 0 ? 'up' : r.change.delta < 0 ? 'down' : ''}">${esc(signed(r.change.delta, d))}</span>${r.change.gapDays > 1 ? ` <span class="muted small">(${r.change.gapDays}일 간격)</span>` : ''}` : '<span class="muted">첫 기록</span>'}</td>
       <td>${rawCheck(ds, r) ? '<span class="chip fresh">원본 일치</span>' : '<span class="chip error">불일치</span>'}</td>
@@ -249,7 +250,7 @@
     }).join('');
     return `<p class="muted small">기록 ${rows.length}건 · 서로 다른 KST 날짜 ${dates}개</p>
       <div class="table-wrap"><table class="tbl">
-        <thead><tr><th>날짜 (KST)</th><th>값</th><th>단위</th><th>출처 시각</th><th>조회 시각</th><th>실행</th><th>전일 대비</th><th>원본 대조</th></tr></thead>
+        <thead><tr><th>날짜 (KST)</th><th>값</th><th>단위</th><th>출처 시각</th><th>조회 시각</th><th>출처 URL</th><th>실행</th><th>전일 대비</th><th>원본 대조</th></tr></thead>
         <tbody>${body}</tbody></table></div>
       ${recalc ? `<div class="recalc"><b>전일 대비 다시 계산</b> <span class="muted small">(조회 날짜 오름차순, 뒤 값 − 앞 값, 소수 ${d}자리)</span><ul>${recalc}</ul></div>` : ''}`;
   }
