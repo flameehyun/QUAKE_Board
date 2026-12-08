@@ -19,6 +19,7 @@ css/style.css             연하늘 공공 스타일
 js/core.js                호출 · 응답 검증 · 실패 유형 분류 · KST 날짜 키 · 전일 대비 · 지역별/규모별 정리 (브라우저/Node 공용)
 js/store.js               이 브라우저 저장소 (마지막 정상값, 브라우저 기록, 로그)
 js/app.js                 화면 동작
+js/globe.js               지진 위치 지구본 (d3·세계 지도는 CDN에서 브라우저가 직접 받음, 키 없음)
 datasets.json             데이터셋 정의 (어디서 어떤 필드를 읽는지)
 data/records.json         실제 일별 기록 (수집 스크립트만 수정)
 fixtures/failures.json    합성 실패 fixture 5종
