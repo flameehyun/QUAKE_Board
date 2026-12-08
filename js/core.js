@@ -1,0 +1,308 @@
+// ===== 공통 로직 (브라우저 화면과 Node 수집 스크립트가 함께 씀) =====
+// 데이터셋 정의(어디서, 어떤 필드를 읽을지)만 바꾸면 어떤 공개 JSON API든 같은 방식으로
+//   호출 → 검증·정규화 → 실패 유형 분류 → Asia/Seoul 날짜 기준 하루 1건 저장 → 전일 대비 계산
+// 을 합니다. 비밀키가 필요 없는 공개 API만 등록하세요. 이 파일에 키나 개인정보를 넣지 마세요.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Core = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const TIMEZONE = 'Asia/Seoul';
+  const TIMEZONE_LABEL = 'Asia/Seoul (UTC+9, KST)';
+  const TIMEOUT_MS = 5000;
+
+  // ---------- 실패 유형: 상태 설명 + 다음 조치 ----------
+  const ERRORS = {
+    TIMEOUT: {
+      title: '응답 지연',
+      explain: (e) => `데이터 소스가 ${+(e.timeoutMs / 1000).toFixed(1)}초 안에 응답하지 않았어요.`,
+      action: '잠시 뒤 다시 시도하세요. 계속 늦으면 데이터 소스의 상태 안내를 확인하세요.',
+    },
+    AUTH_REJECTED: {
+      title: '접근 거부',
+      explain: (e) => `데이터 소스가 요청을 거부했어요 (HTTP ${e.status}).`,
+      action: '다시 시도해도 풀리지 않을 수 있어요. 데이터 소스의 이용 정책이나 인증 요구가 바뀌었는지 확인하세요.',
+    },
+    RATE_LIMITED: {
+      title: '호출 제한',
+      explain: (e) => `호출 한도를 넘었어요 (HTTP 429${e.retryAfter ? `, ${e.retryAfter}초 뒤 재시도 가능` : ''}).`,
+      action: '안내된 시간이 지난 뒤 다시 시도하세요. 자동 새로고침 간격을 늘리는 것도 방법이에요.',
+    },
+    OFFLINE: {
+      title: '오프라인',
+      explain: () => '이 기기가 인터넷에 연결되어 있지 않아요.',
+      action: 'Wi-Fi나 네트워크 연결을 확인한 뒤 다시 시도하세요.',
+    },
+    SCHEMA_CHANGED: {
+      title: '응답 형식 변경',
+      explain: (e) => `응답에서 예상한 필드를 찾지 못했어요: ${(e.fields || []).join(', ')}`,
+      action: '다시 시도로는 해결되지 않아요. 데이터 소스 문서에서 형식 변경을 확인하고 데이터셋의 필드 경로를 고치세요.',
+    },
+    NO_DATA: {
+      title: '값 없음',
+      explain: (e) => `응답 형식은 그대로지만 데이터 소스가 이번에는 값을 비워 보냈어요 (${e.field} = null).`,
+      action: '관측 장비나 집계가 잠시 멈춘 경우가 많아요. 몇 분 뒤 다시 시도하세요.',
+    },
+    HTTP_ERROR: {
+      title: '서버 오류',
+      explain: (e) => `데이터 소스가 HTTP ${e.status} 상태로 응답했어요.`,
+      action: '잠시 뒤 다시 시도하세요.',
+    },
+    NETWORK_ERROR: {
+      title: '연결 실패',
+      explain: () => '인터넷은 연결되어 있지만 데이터 소스에 접속하지 못했어요.',
+      action: '잠시 뒤 다시 시도하세요. 계속되면 데이터 소스 주소가 바뀌었는지 확인하세요.',
+    },
+  };
+
+  class SourceError extends Error {
+    constructor(code, extra) {
+      super(code);
+      this.code = code;
+      Object.assign(this, extra || {});
+      const def = ERRORS[code];
+      this.message = def ? def.explain(this) : code;
+    }
+  }
+
+  // ---------- 시간 (기준 시간대 Asia/Seoul) ----------
+  function kstParts(date) {
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    });
+    const p = {};
+    fmt.formatToParts(date).forEach((x) => { p[x.type] = x.value; });
+    return p;
+  }
+
+  // 일별 기록의 고유키: 조회 시각을 Asia/Seoul로 바꾼 날짜 (UTC 날짜가 아님)
+  function kstDateKey(date) {
+    const p = kstParts(date);
+    return `${p.year}-${p.month}-${p.day}`;
+  }
+
+  function kstStamp(date) {
+    const p = kstParts(date);
+    return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}+09:00`;
+  }
+
+  function roundTo(n, decimals) {
+    const f = Math.pow(10, decimals);
+    return Math.round(n * f) / f;
+  }
+
+  // 'current.pm2_5', 'rates.KRW', 'items[0].value' 같은 경로로 값 꺼내기
+  function getPath(obj, path) {
+    if (!path) return undefined;
+    const keys = path.replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean);
+    let cur = obj;
+    for (const k of keys) {
+      if (cur === null || typeof cur !== 'object' || !(k in cur)) return undefined;
+      cur = cur[k];
+    }
+    return cur;
+  }
+
+  // ---------- 데이터셋 정의 검사 (관리 화면에서 저장 전에 사용) ----------
+  function validateDataset(ds) {
+    const problems = [];
+    if (!ds.id || !/^[a-z0-9-]{2,40}$/.test(ds.id)) problems.push('ID는 영문 소문자·숫자·하이픈 2~40자');
+    if (!ds.name) problems.push('이름이 비어 있어요');
+    if (!/^https:\/\//.test(ds.url || '')) problems.push('주소는 https:// 로 시작해야 해요');
+    if (/[?&](api[_-]?key|key|token|secret|servicekey|access_token)=/i.test(ds.url || '')) problems.push('주소에 키·토큰 같은 비밀값이 있어요. 키가 필요 없는 공개 API만 등록하세요');
+    const m = ds.map || {};
+    if (!m.value) problems.push('값 경로가 비어 있어요');
+    if (!m.time) problems.push('출처 시각 경로가 비어 있어요');
+    if (!['local-kst', 'unix', 'unix-ms', 'auto'].includes(m.timeFormat)) problems.push('시각 형식을 골라 주세요');
+    if (!m.unit && !ds.unitText) problems.push('단위 경로나 단위 글자 중 하나는 있어야 해요');
+    return problems;
+  }
+
+  // ---------- 응답 검증 · 정규화 ----------
+  function parseSourceTime(v, format) {
+    if (format === 'unix') return typeof v === 'number' && Number.isFinite(v) ? v * 1000 : NaN;
+    if (format === 'unix-ms') return typeof v === 'number' && Number.isFinite(v) ? v : NaN;
+    if (typeof v !== 'string') return NaN;
+    if (format === 'local-kst') {
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(v)) return NaN;
+      return Date.parse(`${v.length === 16 ? `${v}:00` : v}+09:00`);
+    }
+    return Date.parse(v);
+  }
+
+  function normalize(raw, ds) {
+    // 최상위가 객체 또는 배열인 JSON만 받음 (NOAA처럼 배열로 오는 소스도 있음)
+    if (!raw || typeof raw !== 'object') {
+      throw new SourceError('SCHEMA_CHANGED', { fields: ['(최상위 JSON)'] });
+    }
+    const m = ds.map;
+    const fields = [];
+
+    const value = getPath(raw, m.value);
+    // 필드는 그대로 있는데 값만 null: 형식 변경이 아니라 소스가 이번에 값을 비워 보낸 것
+    if (value === null) throw new SourceError('NO_DATA', { field: m.value });
+    if (typeof value !== 'number' || !Number.isFinite(value)) fields.push(m.value);
+
+    const timeRaw = getPath(raw, m.time);
+    const timeMs = parseSourceTime(timeRaw, m.timeFormat);
+    if (Number.isNaN(timeMs)) fields.push(m.time);
+
+    let unit = ds.unitText || '';
+    if (m.unit) {
+      const u = getPath(raw, m.unit);
+      if (typeof u !== 'string' || !u) fields.push(m.unit);
+      else unit = u;
+    }
+
+    let sourceTimezone = null;
+    if (m.timezone) {
+      sourceTimezone = getPath(raw, m.timezone);
+      if (typeof sourceTimezone !== 'string') fields.push(m.timezone);
+    }
+
+    if (fields.length) throw new SourceError('SCHEMA_CHANGED', { fields });
+
+    return {
+      value: roundTo(value, ds.decimals ?? 2),
+      unit,
+      sourceTime: kstStamp(new Date(timeMs)), // 출처 시각을 기준 시간대로 표기
+      sourceTimeRaw: timeRaw,                  // 원본 그대로 (대조용)
+      sourceTimezone,
+    };
+  }
+
+  // ---------- 호출 ----------
+  // transport(url, { signal }) 는 fetch 와 같은 모양. 실패 재현 때는 합성 fixture로 바꿔 끼웁니다.
+  async function fetchDataset(ds, transport, opts) {
+    const o = opts || {};
+    const timeoutMs = o.timeoutMs || TIMEOUT_MS;
+    const now = o.now || (() => new Date());
+    const isOnline = o.isOnline || (() => true);
+
+    if (!isOnline()) throw new SourceError('OFFLINE');
+
+    const ctrl = new AbortController();
+    const started = Date.now();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      let res;
+      try {
+        res = await transport(ds.url, { signal: ctrl.signal, cache: 'no-store' });
+      } catch (err) {
+        if (ctrl.signal.aborted) throw new SourceError('TIMEOUT', { timeoutMs });
+        if (!isOnline()) throw new SourceError('OFFLINE');
+        throw new SourceError('NETWORK_ERROR', { detail: String(err && err.message) });
+      }
+
+      const header = (name) => (res.headers && typeof res.headers.get === 'function' ? res.headers.get(name) : null);
+      if (res.status === 401 || res.status === 403) throw new SourceError('AUTH_REJECTED', { status: res.status });
+      if (res.status === 429) throw new SourceError('RATE_LIMITED', { status: 429, retryAfter: header('Retry-After') });
+      if (!res.ok) throw new SourceError('HTTP_ERROR', { status: res.status });
+
+      let text;
+      try {
+        text = await res.text();
+      } catch (err) {
+        if (ctrl.signal.aborted) throw new SourceError('TIMEOUT', { timeoutMs });
+        throw new SourceError('NETWORK_ERROR', { detail: String(err && err.message) });
+      }
+
+      let raw;
+      try {
+        raw = JSON.parse(text);
+      } catch (err) {
+        throw new SourceError('SCHEMA_CHANGED', { fields: ['(JSON이 아닌 응답)'] });
+      }
+
+      const normalized = normalize(raw, ds);
+      const at = now();
+      return { raw, normalized, fetchedAt: kstStamp(at), dateKey: kstDateKey(at), ms: Date.now() - started };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // 성공 결과 → 저장할 일별 기록 한 건 (원본 응답 포함: 저장값·화면값과 대조용)
+  function toRecord(ds, result) {
+    return {
+      date: result.dateKey,
+      datasetId: ds.id,
+      fetchedAt: result.fetchedAt,
+      sourceUrl: ds.url,
+      sourceTime: result.normalized.sourceTime,
+      sourceTimeRaw: result.normalized.sourceTimeRaw,
+      value: result.normalized.value,
+      unit: result.normalized.unit,
+      timezone: TIMEZONE,
+      raw: result.raw,
+    };
+  }
+
+  // ---------- 일별 기록 ----------
+  // 규칙: 같은 Asia/Seoul 날짜면 그날 기록을 최신 성공값으로 덮어쓰고(runs +1), 다른 날짜면 새로 추가.
+  function upsertDaily(records, rec) {
+    const prev = records.find((r) => r.date === rec.date);
+    const others = records.filter((r) => r.date !== rec.date);
+    const merged = { ...rec, runs: prev ? (prev.runs || 1) + 1 : 1 };
+    return [...others, merged].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+
+  function daysBetween(a, b) {
+    return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+  }
+
+  // 변화 = 뒤 날짜 값 − 앞 날짜 값. 조회 날짜 오름차순. 소수 자릿수는 데이터셋 설정을 따름.
+  function withChanges(records, decimals) {
+    const d = decimals ?? 2;
+    const sorted = [...records].sort((a, b) => (a.date < b.date ? -1 : 1));
+    return sorted.map((r, i) => {
+      if (i === 0) return { ...r, change: null };
+      const p = sorted[i - 1];
+      return { ...r, change: { from: p.date, fromValue: p.value, delta: roundTo(r.value - p.value, d), gapDays: daysBetween(p.date, r.date) } };
+    });
+  }
+
+  // ---------- 관측 상태 전이 ----------
+  // 성공: fresh / error_code none / 마지막 정상값 교체
+  // 실패: 마지막 정상값은 그대로 두고 stale 표시 (정상값이 한 번도 없었으면 none)
+  function nextStatus(prev, outcome) {
+    const lastGood = prev ? prev.lastGood : null;
+    if (outcome.ok) {
+      return { freshness: 'fresh', errorCode: 'none', error: null, lastGood: outcome.record, checkedAt: outcome.record.fetchedAt };
+    }
+    return {
+      freshness: lastGood ? 'stale' : 'none',
+      errorCode: outcome.error.code,
+      error: { code: outcome.error.code, message: outcome.error.message, retryAfter: outcome.error.retryAfter || null },
+      lastGood,
+      checkedAt: outcome.checkedAt,
+    };
+  }
+
+  // ---------- 합성 fixture → transport ----------
+  function fixtureTransport(fixture) {
+    const r = fixture.response || {};
+    return (url, init) => new Promise((resolve, reject) => {
+      if (r.offline) { reject(new TypeError('Failed to fetch (synthetic offline)')); return; }
+      if (r.hang) {
+        const signal = init && init.signal;
+        if (signal) signal.addEventListener('abort', () => reject(new Error('aborted (synthetic hang)')));
+        return;
+      }
+      const body = typeof r.body === 'string' ? r.body : JSON.stringify(r.body);
+      const headers = r.headers || {};
+      resolve({
+        ok: r.status >= 200 && r.status < 300,
+        status: r.status,
+        headers: { get: (k) => (k in headers ? headers[k] : null) },
+        text: async () => body,
+      });
+    });
+  }
+
+  return {
+    TIMEZONE, TIMEZONE_LABEL, TIMEOUT_MS, ERRORS, SourceError,
+    kstDateKey, kstStamp, roundTo, getPath, validateDataset, normalize, fetchDataset,
+    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport,
+  };
+});

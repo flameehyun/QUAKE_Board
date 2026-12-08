@@ -1,0 +1,143 @@
+// ===== 자동 테스트 (브라우저 tests/index.html 과 Node `node tests/run.js` 에서 같이 씀) =====
+// 실제 데이터 소스는 부르지 않습니다. 모두 합성 데이터와 모의 시계(mock clock)를 씁니다.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CoreTests = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  // 합성 데이터셋 + 합성 정상 응답 (실제 소스 아님)
+  const DS = {
+    id: 'synthetic-test',
+    name: '합성 테스트 데이터셋',
+    url: 'https://example.invalid/synthetic',
+    map: { value: 'current.reading', time: 'current.time', timeFormat: 'local-kst', unit: 'current_units.reading', timezone: 'timezone' },
+    decimals: 1,
+  };
+  const okFixture = (reading) => ({
+    response: {
+      status: 200,
+      body: { timezone: 'Asia/Seoul', current_units: { reading: 'unit-x' }, current: { time: '2000-01-01T09:00', reading } },
+    },
+  });
+
+  async function run(Core, failureFixtures) {
+    const results = [];
+    const test = async (id, name, fn) => {
+      try {
+        const detail = await fn();
+        results.push({ id, name, pass: true, detail: detail || '' });
+      } catch (e) {
+        results.push({ id, name, pass: false, detail: e.message });
+      }
+    };
+    const eq = (a, b, what) => {
+      if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: 기대 ${JSON.stringify(b)}, 실제 ${JSON.stringify(a)}`);
+    };
+
+    // --- 하루 1건 (모의 시계) ---
+    await test('daily-same-day', '같은 KST 날짜 3회 성공 → 기록 1건, 다음 날짜 1회 → 2건', async () => {
+      const clock = [
+        '2026-12-07T15:10:00Z', // KST 12-08 00:10 (UTC 날짜는 12-07: 자정 경계 확인)
+        '2026-12-08T03:00:00Z', // KST 12-08 12:00
+        '2026-12-08T14:59:00Z', // KST 12-08 23:59
+        '2026-12-08T15:01:00Z', // KST 12-09 00:01 → 다음 날짜
+      ];
+      let records = [];
+      const counts = [];
+      for (let i = 0; i < clock.length; i++) {
+        const r = await Core.fetchDataset(DS, Core.fixtureTransport(okFixture(10 + i)), { now: () => new Date(clock[i]) });
+        records = Core.upsertDaily(records, Core.toRecord(DS, r));
+        counts.push(records.length);
+      }
+      eq(counts, [1, 1, 1, 2], '실행별 행 수');
+      eq(records.map((r) => r.date), ['2026-12-08', '2026-12-09'], '날짜 키');
+      eq(records[0].runs, 3, '같은 날짜 실행 횟수');
+      eq(records[0].value, 12, '같은 날짜는 최신 성공값으로 갱신');
+      return `행 수 ${counts.join(' → ')} · 날짜 ${records.map((r) => r.date).join(', ')}`;
+    });
+
+    // --- 실패 다섯 유형 ---
+    for (const fx of failureFixtures) {
+      await test(`fail-${fx.id}`, `합성 fixture '${fx.label}' → ${fx.expect}`, async () => {
+        const opts = { timeoutMs: 300 };
+        if (fx.response.offline) opts.isOnline = () => false;
+        try {
+          await Core.fetchDataset(DS, Core.fixtureTransport(fx), opts);
+        } catch (e) {
+          eq(e.code, fx.expect, '오류 코드');
+          if (!Core.ERRORS[e.code].action) throw new Error('다음 조치 문구 없음');
+          return e.message;
+        }
+        throw new Error('실패해야 하는데 성공함');
+      });
+    }
+
+    // --- 마지막 정상값 유지 · stale · 복구 ---
+    await test('status-keep-last-good', '실패 뒤 마지막 정상값 유지 + stale, 성공하면 fresh/none 복구', async () => {
+      const r = await Core.fetchDataset(DS, Core.fixtureTransport(okFixture(7.4)), { now: () => new Date('2026-12-08T01:00:00Z') });
+      let st = Core.nextStatus(null, { ok: true, record: Core.toRecord(DS, r) });
+      eq([st.freshness, st.errorCode], ['fresh', 'none'], '첫 성공');
+      for (const fx of failureFixtures) {
+        const opts = { timeoutMs: 300 };
+        if (fx.response.offline) opts.isOnline = () => false;
+        try { await Core.fetchDataset(DS, Core.fixtureTransport(fx), opts); } catch (e) {
+          st = Core.nextStatus(st, { ok: false, error: e, checkedAt: 'x' });
+        }
+        eq([st.freshness, st.errorCode, st.lastGood && st.lastGood.value], ['stale', fx.expect, 7.4], `${fx.id} 뒤 상태`);
+      }
+      const r2 = await Core.fetchDataset(DS, Core.fixtureTransport(okFixture(8.1)), { now: () => new Date('2026-12-09T01:00:00Z') });
+      st = Core.nextStatus(st, { ok: true, record: Core.toRecord(DS, r2) });
+      eq([st.freshness, st.errorCode, st.lastGood.value], ['fresh', 'none', 8.1], '복구');
+      return '5개 실패 모두 마지막 정상값 7.4 유지 · 복구 후 8.1 fresh';
+    });
+
+    // --- 정상 응답: 원본 = 저장값 ---
+    await test('raw-equals-stored', '정상 응답의 원본 값·단위·시각이 저장값과 일치', async () => {
+      const r = await Core.fetchDataset(DS, Core.fixtureTransport(okFixture(23.45)), { now: () => new Date('2026-12-08T01:00:00Z') });
+      const rec = Core.toRecord(DS, r);
+      eq(rec.value, Core.roundTo(rec.raw.current.reading, 1), '값');
+      eq(rec.unit, rec.raw.current_units.reading, '단위');
+      eq(rec.sourceTimeRaw, rec.raw.current.time, '출처 시각 원본');
+      eq(rec.sourceTime, '2000-01-01T09:00:00+09:00', '출처 시각 KST 표기');
+      return `원본 ${rec.raw.current.reading} → 저장 ${rec.value} ${rec.unit}`;
+    });
+
+    // --- 전일 대비 재계산 ---
+    await test('change-recalc', '두 날짜 기록의 전일 대비 = 뒤 값 − 앞 값', async () => {
+      const rows = Core.withChanges([
+        { date: '2026-12-09', value: 1320.1 },
+        { date: '2026-12-08', value: 1317.64 },
+      ], 2);
+      eq(rows.map((r) => r.date), ['2026-12-08', '2026-12-09'], '날짜순 정렬');
+      eq(rows[1].change.delta, 2.46, '변화값');
+      eq(rows[1].change.gapDays, 1, '날짜 차이');
+      return '1320.1 − 1317.64 = 2.46';
+    });
+
+    // --- 배열 응답 · 밀리초 시각 · 값 없음 ---
+    await test('array-and-ms', '배열로 오는 응답(NOAA형)과 밀리초 시각(USGS형)을 읽고, null 값은 NO_DATA로 구분', async () => {
+      const arrDs = { ...DS, map: { value: '[0].speed', time: '[0].time_tag', timeFormat: 'auto', unit: null, timezone: null }, unitText: 'km/s', decimals: 0 };
+      const a = await Core.fetchDataset(arrDs, Core.fixtureTransport({ response: { status: 200, body: [{ speed: 476.4, time_tag: '2000-01-01T00:00:00Z' }] } }));
+      eq([a.normalized.value, a.normalized.unit, a.normalized.sourceTime], [476, 'km/s', '2000-01-01T09:00:00+09:00'], 'UTC → KST');
+      const msDs = { ...DS, map: { value: 'metadata.count', time: 'metadata.generated', timeFormat: 'unix-ms', unit: null, timezone: null }, unitText: '건', decimals: 0 };
+      const b = await Core.fetchDataset(msDs, Core.fixtureTransport({ response: { status: 200, body: { metadata: { count: 49, generated: 946684800000 } } } }));
+      eq([b.normalized.value, b.normalized.sourceTime], [49, '2000-01-01T09:00:00+09:00'], '밀리초 시각');
+      try {
+        await Core.fetchDataset(arrDs, Core.fixtureTransport({ response: { status: 200, body: [{ speed: null, time_tag: '2000-01-01T00:00:00Z' }] } }));
+        throw new Error('null 값인데 성공함');
+      } catch (e) { eq(e.code, 'NO_DATA', 'null 값 오류 코드'); }
+      return '476 km/s · 49건 · null → NO_DATA';
+    });
+
+    // --- 비밀값 차단 ---
+    await test('no-secret-url', '주소에 키·토큰이 있는 데이터셋은 등록 거부', async () => {
+      const bad = { ...DS, url: 'https://example.com/api?serviceKey=abc' };
+      const problems = Core.validateDataset(bad);
+      if (!problems.some((p) => p.includes('비밀값'))) throw new Error('거부하지 않음');
+      return problems.find((p) => p.includes('비밀값'));
+    });
+
+    return results;
+  }
+
+  return { run };
+});

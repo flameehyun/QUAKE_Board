@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데이터 관측 보드 기획서</title>
+<meta name="claude:search" content="외부 공개 데이터를 조회·저장·관측·관리하는 대시보드의 기획서입니다. 과제 요구사항 해석, 기능, 상태 모델, 실패 다섯 유형, 일별 기록 규칙, 화면 구성, 통과 기준 대응표, 남은 일정을 정리했습니다. 연하늘 바탕의 공공기관 문서처럼 보입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: 차분한 공공 문서 · 결론 먼저
+   IDEA: 관공서 사업계획서 (상단 기관 띠, 번호 없는 장 제목, 표 중심)
+   PICTURE: 데이터 한 건이 소스→검증→저장→화면으로 흐르는 처리 흐름도
+   COLOUR/TYPE: 연하늘 바탕(사용자 요청) + 공공 블루, 상태색 3개 · IBM Plex Sans KR 제목 + Noto Sans KR 본문
+   LAYOUT: 좌측 목차 + 흰 문서 카드, 900px 아래 1단 */
+:root{color-scheme:light;
+  --bg:light-dark(#e6f2fb,#0d1b28);--paper:light-dark(#fff,#132638);--ink:light-dark(#16324a,#dbe8f4);--soft:light-dark(#4b6378,#9db3c7);
+  --line:light-dark(#c9dcec,#24405a);--blue:light-dark(#1d5fa6,#7fb6ee);--blue-soft:light-dark(#e3eefa,#1a3550);
+  --ok:light-dark(#1c7c48,#6fd39c);--ok-bg:light-dark(#def3e6,#123425);--warn:light-dark(#9a5a00,#f0b45c);--warn-bg:light-dark(#fcefd7,#3a2a10);
+  --bad:light-dark(#b42727,#f08a8a);--bad-bg:light-dark(#fbe3e3,#3d1717);
+  --head:"IBM Plex Sans KR","Noto Sans KR","Malgun Gothic",sans-serif;--body:"Noto Sans KR","Malgun Gothic",sans-serif;--mono:"IBM Plex Mono",Consolas,monospace}
+/* 연하늘 바탕을 고정: 다크 모드에서도 밝은 화면 유지 */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--body);overflow-x:clip}
+a{color:var(--blue)}
+.gov{background:var(--blue);color:light-dark(#fff,#0d1b28);font-size:13px;padding:6px max(16px,5vw)}
+.hero{padding:36px max(16px,5vw) 28px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,light-dark(#d2e7f8,#10263a),var(--bg))}
+.hero .in,.main{max-width:1180px;margin:0 auto}
+h1{font:700 clamp(28px,4.4vw,42px)/1.15 var(--head);margin:6px 0 12px;text-wrap:balance}
+.kicker{font:600 14px var(--head);color:var(--blue);margin:0}
+.lede{max-width:66ch;color:var(--soft);margin:0}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px;font-size:14px;color:var(--soft)}
+.facts b{color:var(--ink);font-weight:500}
+.main{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;padding:28px max(16px,5vw) 64px}
+nav{position:sticky;top:16px;align-self:start;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:14px}
+nav b{font-family:var(--head)}nav ol{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}nav a{color:var(--soft);text-decoration:none}nav a:hover{color:var(--blue)}
+.doc{display:grid;gap:20px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:24px clamp(18px,3vw,32px)}
+h2{font:700 22px/1.3 var(--head);margin:0 0 10px}
+h3{font:600 17px var(--head);margin:20px 0 8px}
+p{max-width:70ch}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:6px}
+.sum div{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.sum b{display:block;font-family:var(--head);font-size:16px;margin-bottom:2px}
+.sum p{margin:0;font-size:15px;color:var(--soft)}
+.note{background:var(--blue-soft);border-radius:6px;padding:12px 16px;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--blue-soft);font:600 13.5px var(--head)}
+td:first-child,th:first-child{white-space:nowrap}
+code,.mono{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:999px;white-space:nowrap}
+.done{background:var(--ok-bg);color:var(--ok)}.wait{background:var(--warn-bg);color:var(--warn)}.need{background:var(--bad-bg);color:var(--bad)}
+.fig{position:relative;margin:8px 0 4px}
+.fig svg{width:100%;height:auto;display:block}
+.flowtxt{font-size:14px;color:var(--soft);margin:6px 0 0}
+ul.clean{margin:0;padding-left:20px;display:grid;gap:4px}
+footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}nav{position:static}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--soft);font-size:12px}.stack td:empty{display:none}.fig-wide{display:none}}
+@media(min-width:601px){.fig-narrow{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="gov">개인 프로젝트 기획서 · v0.2 · 부트캠프 과제 T04 외부 데이터 모니터링 대시보드</div>
+<header class="hero"><div class="in">
+  <p class="kicker">기획서</p>
+  <h1>데이터 관측 보드</h1>
+  <p class="lede">공개 데이터 하나를 매일 조회해 저장하고, 데이터 소스가 늦거나 실패해도 마지막 정상값을 지키면서 지금 상태를 사실대로 보여주는 대시보드입니다. 주제(추적할 값)는 아직 고르는 중이라, 데이터셋 정의만 바꾸면 어떤 공개 API든 같은 방식으로 다루도록 설계했습니다.</p>
+  <div class="facts"><span>작성일 <b>2026-12-08</b></span><span>과제 시간 <b>6~7시간 · 실제 날짜 2일</b></span><span>구현 상태 <b>코드 완성 · 배포 전</b></span></div>
+</div></header>
+
+<div class="main">
+<nav aria-label="목차"><b>목차</b><ol>
+  <li><a href="#summary">한눈에 보기</a></li><li><a href="#flow">데이터 흐름</a></li><li><a href="#features">기능</a></li>
+  <li><a href="#states">상태와 실패 유형</a></li><li><a href="#daily">일별 기록 규칙</a></li><li><a href="#sources">데이터 소스</a></li>
+  <li><a href="#screens">화면 구성</a></li><li><a href="#criteria">통과 기준 대응</a></li><li><a href="#next">남은 일</a></li><li><a href="#diff">차별점</a></li>
+</ol></nav>
+
+<div class="doc">
+
+<section id="summary">
+  <h2>한눈에 보기</h2>
+  <p>과제의 핵심은 값이 잘 들어올 때가 아니라 <b>늦거나 틀릴 때 무엇을 보여주느냐</b>입니다. 그래서 화면의 모든 값에 출처·출처 시각·조회 시각·기준 시간대를 붙이고, 실패하면 유형별 설명과 다음 조치를 보여주며, 마지막 정상값은 지우지 않고 "오래된 값"으로 표시합니다.</p>
+  <div class="sum">
+    <div><b>정리</b><p>데이터셋 등록부(어디서, 어떤 필드를 읽을지)로 여러 공개 데이터를 한 목록에 모읍니다.</p></div>
+    <div><b>저장</b><p>Asia/Seoul 날짜를 고유키로 하루 1건씩 기록하고, 원본 응답도 함께 보관합니다.</p></div>
+    <div><b>관측</b><p>fresh / stale / error_code 상태, 실패 유형별 설명과 조치, 조회 로그를 보여줍니다.</p></div>
+    <div><b>관리</b><p>데이터셋을 추가·수정·복제·삭제하고, 추가 전에 테스트 조회로 미리 확인합니다.</p></div>
+  </div>
+</section>
+
+<section id="flow">
+  <h2>데이터 한 건이 처리되는 길</h2>
+  <p>조회 한 번은 아래 다섯 단계를 지납니다. 어느 단계에서 멈췄는지가 곧 실패 유형이 됩니다.</p>
+  <div class="fig fig-wide" role="img" aria-label="데이터 소스, 호출, 검증, 저장, 화면 다섯 단계와 각 단계의 실패 유형">
+    <svg viewBox="0 0 960 250" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-family="Noto Sans KR, sans-serif" style="color:var(--blue)">
+        <g fill="var(--paper)" stroke="var(--line)" stroke-width="1.5">
+          <rect x="10" y="30" width="160" height="86" rx="10"/><rect x="207" y="30" width="160" height="86" rx="10"/>
+          <rect x="404" y="30" width="160" height="86" rx="10"/><rect x="601" y="30" width="160" height="86" rx="10"/>
+          <rect x="798" y="30" width="152" height="86" rx="10" stroke="var(--blue)" stroke-width="2"/>
+        </g>
+        <g fill="var(--ink)" font-size="17" font-weight="700" text-anchor="middle">
+          <text x="90" y="66">데이터 소스</text><text x="287" y="66">호출</text><text x="484" y="66">검증·정규화</text><text x="681" y="66">일별 저장</text><text x="874" y="66">화면</text>
+        </g>
+        <g fill="var(--soft)" font-size="13" text-anchor="middle">
+          <text x="90" y="92">공개 JSON API</text><text x="287" y="92">5초 시간 제한</text><text x="484" y="92">필드 경로·형식 검사</text><text x="681" y="92">KST 날짜 키</text><text x="874" y="92">값·단위·시각</text>
+        </g>
+        <g stroke="currentColor" stroke-width="2" marker-end="url(#ar)">
+          <line x1="172" y1="73" x2="203" y2="73"/><line x1="369" y1="73" x2="400" y2="73"/><line x1="566" y1="73" x2="597" y2="73"/><line x1="763" y1="73" x2="794" y2="73"/>
+        </g>
+        <g font-size="13" font-family="IBM Plex Mono, monospace" text-anchor="middle">
+          <rect x="207" y="140" width="160" height="96" rx="8" fill="var(--bad-bg)"/>
+          <text x="287" y="164" fill="var(--bad)">OFFLINE</text><text x="287" y="184" fill="var(--bad)">TIMEOUT</text><text x="287" y="204" fill="var(--bad)">AUTH_REJECTED</text><text x="287" y="224" fill="var(--bad)">RATE_LIMITED</text>
+          <rect x="404" y="140" width="160" height="40" rx="8" fill="var(--bad-bg)"/><text x="484" y="165" fill="var(--bad)">SCHEMA_CHANGED</text>
+          <rect x="601" y="140" width="160" height="40" rx="8" fill="var(--ok-bg)"/><text x="681" y="165" fill="var(--ok)">하루 1건 upsert</text>
+          <rect x="798" y="140" width="152" height="60" rx="8" fill="var(--warn-bg)"/><text x="874" y="164" fill="var(--warn)">실패 시</text><text x="874" y="186" fill="var(--warn)">마지막 정상값 stale</text>
+        </g>
+        <g stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"><line x1="287" y1="118" x2="287" y2="138"/><line x1="484" y1="118" x2="484" y2="138"/><line x1="681" y1="118" x2="681" y2="138"/><line x1="874" y1="118" x2="874" y2="138"/></g>
+      </g>
+    </svg>
+  </div>
+  <div class="fig-narrow scroll"><table><thead><tr><th>단계</th><th>하는 일</th><th>여기서 나는 실패</th></tr></thead><tbody>
+    <tr><td>호출</td><td>5초 시간 제한</td><td><code>OFFLINE</code> <code>TIMEOUT</code> <code>AUTH_REJECTED</code> <code>RATE_LIMITED</code></td></tr>
+    <tr><td>검증</td><td>필드 경로·형식 검사</td><td><code>SCHEMA_CHANGED</code></td></tr>
+    <tr><td>저장</td><td>KST 날짜 키로 하루 1건</td><td>–</td></tr>
+    <tr><td>화면</td><td>값·단위·시각 표시</td><td>실패 시 마지막 정상값을 stale로</td></tr></tbody></table></div>
+  <p class="flowtxt">호출과 검증 로직은 브라우저 화면과 수집 스크립트가 같은 파일(<code>js/core.js</code>)을 씁니다. 그래서 화면에서 본 값과 저장된 값이 같은 규칙으로 만들어집니다.</p>
+</section>
+
+<section id="features">
+  <h2>기능</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>영역</th><th>기능</th><th>설명</th><th>상태</th></tr></thead>
+    <tbody>
+      <tr><td>정리</td><td>데이터셋 등록부</td><td><code>datasets.json</code>에 요청 주소, 값·시각·단위 경로, 시각 형식, 소수 자릿수를 정의</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>정리</td><td>데이터셋 목록</td><td>왼쪽 목록에 현재 값·단위·상태 칩을 함께 표시</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>저장</td><td>공개 일별 기록</td><td><code>data/records.json</code>에 원본 응답과 함께 하루 1건. GitHub Actions 수동 실행으로만 기록</td><td><span class="chip wait">배포 후</span></td></tr>
+      <tr><td>저장</td><td>브라우저 기록·마지막 정상값</td><td>조회 성공마다 이 브라우저에 하루 1건 저장, 마지막 정상값 보관</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>관측</td><td>현재 값 패널</td><td>값, 단위, 출처와 요청 URL, 출처 시각(원본 값 함께), 조회 시각, 기준 시간대, 상태</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>관측</td><td>상태 배너</td><td>fresh/stale, error_code, 무슨 일인지, 다음 조치, 다시 시도 버튼</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>관측</td><td>원본·저장·화면 대조</td><td>마지막 정상 응답의 원본 필드, 저장값, 화면 표시값을 나란히 놓고 일치 여부 표시</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>관측</td><td>실패 재현</td><td>합성 fixture 5종을 버튼으로 재생. 결과는 기록에 저장하지 않음</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>관측</td><td>관측 로그</td><td>조회마다 시각, 실제/합성, 결과 코드, 걸린 시간을 기록</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>관리</td><td>데이터셋 추가·수정·삭제</td><td>테스트 조회로 미리 확인, 키가 들어간 주소 거부, 등록부용 JSON 복사</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>품질</td><td>자동 테스트</td><td>모의 시계·합성 데이터로 10개 항목 검사 (브라우저 페이지와 Node 둘 다)</td><td><span class="chip done">10/10 통과</span></td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="states">
+  <h2>상태와 실패 유형</h2>
+  <h3>상태</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>status</th><th>error_code</th><th>언제</th><th>화면</th></tr></thead><tbody>
+    <tr><td><span class="chip done">fresh</span></td><td><code>none</code></td><td>방금 조회에 성공</td><td>초록 배너, 새 값</td></tr>
+    <tr><td><span class="chip wait">stale</span></td><td>실패 코드</td><td>실패했고 마지막 정상값이 있음</td><td>빨간 배너 + 마지막 정상값을 주황색 "오래된 값"으로 유지</td></tr>
+    <tr><td><span class="chip need">none</span></td><td>실패 코드</td><td>실패했고 정상값이 한 번도 없음</td><td>빨간 배너, 값 자리에 "–"</td></tr>
+  </tbody></table></div>
+  <h3>실패 다섯 유형 (합성 fixture로 재현)</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>유형</th><th>fixture</th><th>error_code</th><th>상태 설명</th><th>다음 조치</th></tr></thead><tbody>
+    <tr><td>응답 지연</td><td>응답을 돌려주지 않음</td><td><code>TIMEOUT</code></td><td>5초 안에 응답 없음</td><td>잠시 뒤 다시 시도</td></tr>
+    <tr><td>401/403 거부</td><td>HTTP 403</td><td><code>AUTH_REJECTED</code></td><td>데이터 소스가 요청을 거부</td><td>이용 정책·인증 요구 변경 확인 (재시도로 안 풀릴 수 있음)</td></tr>
+    <tr><td>호출 제한</td><td>HTTP 429, Retry-After 60</td><td><code>RATE_LIMITED</code></td><td>호출 한도 초과, 60초 뒤 가능</td><td>안내 시간 뒤 재시도, 조회 간격 늘리기</td></tr>
+    <tr><td>오프라인</td><td>기기 오프라인</td><td><code>OFFLINE</code></td><td>인터넷 연결 없음</td><td>네트워크 연결 확인</td></tr>
+    <tr><td>응답 형식 변경</td><td>HTTP 200, 필드 구조 바뀜</td><td><code>SCHEMA_CHANGED</code></td><td>예상한 필드 없음 (경로 목록 표시)</td><td>데이터셋의 필드 경로 수정</td></tr>
+  </tbody></table></div>
+  <p class="note">HTTP 상태 코드 오류와 시간 초과, 오프라인을 서로 다른 단계에서 판정해서 "모든 실패가 같은 오류로 보이는" 문제를 막습니다. 그 밖의 서버 오류는 <code>HTTP_ERROR</code>, 연결 실패는 <code>NETWORK_ERROR</code>로 따로 표시합니다.</p>
+</section>
+
+<section id="daily">
+  <h2>일별 기록 규칙</h2>
+  <ul class="clean">
+    <li><b>고유키</b>: 조회 시각을 Asia/Seoul로 바꾼 날짜 <code>YYYY-MM-DD</code>. UTC 날짜를 쓰지 않아서 자정 무렵 날짜가 어긋나지 않습니다.</li>
+    <li><b>같은 날짜에 다시 성공</b>: 그날 기록 1건을 최신 값으로 덮어쓰고 실행 횟수(<code>runs</code>)만 늘립니다.</li>
+    <li><b>다음 날짜에 성공</b>: 새 기록 1건을 추가합니다.</li>
+    <li><b>실패</b>: 기록을 건드리지 않습니다. 합성 fixture 결과도 저장하지 않습니다.</li>
+    <li><b>전일 대비</b>: 조회 날짜 오름차순으로 놓고 <code>뒤 값 − 앞 값</code>, 데이터셋 소수 자릿수로 반올림. 화면에 계산식과 "화면값과 일치" 여부를 함께 표시합니다.</li>
+  </ul>
+  <h3>모의 시계 테스트 결과</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>실행</th><th>조회 시각 (UTC)</th><th>KST 날짜 키</th><th>기록 행 수</th></tr></thead><tbody>
+    <tr><td>1</td><td class="mono">2026-12-07 15:10</td><td class="mono">2026-12-08</td><td>1</td></tr>
+    <tr><td>2</td><td class="mono">2026-12-08 03:00</td><td class="mono">2026-12-08</td><td>1</td></tr>
+    <tr><td>3</td><td class="mono">2026-12-08 14:59</td><td class="mono">2026-12-08</td><td>1</td></tr>
+    <tr><td>4</td><td class="mono">2026-12-08 15:01</td><td class="mono">2026-12-09</td><td>2</td></tr>
+  </tbody></table></div>
+  <p class="flowtxt">1번은 UTC로는 12월 7일이지만 KST로는 12월 8일이라 같은 날로 묶입니다.</p>
+</section>
+
+<section id="sources">
+  <h2>데이터 소스 후보</h2>
+  <p>모두 비밀키 없이 브라우저에서 바로 부를 수 있고, 응답 안에 값·단위·시각이 들어 있어 화면 요구사항을 채울 수 있음을 실제 호출로 확인했습니다. 최종 주제는 이 중에서 고르거나 같은 조건의 소스를 추가합니다.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>데이터셋</th><th>제공처</th><th>값 경로</th><th>출처 시각</th><th>단위</th></tr></thead><tbody>
+    <tr><td>서울 초미세먼지 PM2.5</td><td>Open-Meteo · CAMS 모델</td><td><code>current.pm2_5</code></td><td><code>current.time</code> (KST, 1시간 단위)</td><td>응답의 <code>μg/m³</code></td></tr>
+    <tr><td>서울 기온</td><td>Open-Meteo 예보 모델</td><td><code>current.temperature_2m</code></td><td><code>current.time</code> (KST, 15분 단위)</td><td>응답의 <code>°C</code></td></tr>
+    <tr><td>원/달러 환율</td><td>ExchangeRate-API</td><td><code>rates.KRW</code></td><td><code>time_last_update_unix</code> (하루 1회 갱신)</td><td>KRW / 1 USD</td></tr>
+  </tbody></table></div>
+  <p class="note">선정 기준: 개인과 무관한 공개 데이터 · 키 없음 · CORS 허용 · 매일 실제로 값이 변함 · 출처 시각이 응답에 있음. 하루 1번 비교하는 과제라 하루 1회 갱신되는 환율이 전일 대비를 설명하기 가장 쉽습니다.</p>
+</section>
+
+<section id="screens">
+  <h2>화면 구성</h2>
+  <p>한 화면에 왼쪽 데이터셋 목록, 오른쪽 선택한 데이터셋의 관측 상세를 둡니다. 상세는 위에서부터 상태 배너 → 현재 값 패널 → 탭 다섯 개(일별 기록 · 원본·저장·화면 대조 · 실패 재현 · 관측 로그 · 데이터셋 정의) 순서입니다. 900px보다 좁으면 목록이 위로 올라가 1단이 됩니다.</p>
+  <p>상태별 화면은 별도 목업 파일(정상 · 실패 · 일별 기록 · 데이터셋 추가 · 휴대폰)에 그려 두었습니다.</p>
+</section>
+
+<section id="criteria">
+  <h2>통과 기준 대응</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>기준</th><th>내용</th><th>어디서 확인</th><th>상태</th></tr></thead><tbody>
+    <tr><td>C01</td><td>로그인 없이 열림</td><td>GitHub Pages 공개 저장소</td><td><span class="chip wait">배포 후</span></td></tr>
+    <tr><td>C03~C09</td><td>실제 값·단위·출처·출처 시각·조회 시각·시간대</td><td>현재 값 패널</td><td><span class="chip done">완료</span></td></tr>
+    <tr><td>C10</td><td>원본·저장·화면 일치</td><td>대조 탭</td><td><span class="chip done">완료</span></td></tr>
+    <tr><td>C11</td><td>비밀키 0건</td><td>키 없는 소스 + 키 주소 등록 거부 + 저장소 검색</td><td><span class="chip done">완료</span></td></tr>
+    <tr><td>C12~C16</td><td>실패 다섯 유형 별도 상태</td><td>실패 재현 탭 · 자동 테스트</td><td><span class="chip done">완료</span></td></tr>
+    <tr><td>C17~C18</td><td>마지막 정상값 유지 · stale 표시</td><td>실패 재현 후 현재 값 패널</td><td><span class="chip done">완료</span></td></tr>
+    <tr><td>C19</td><td>재시도 · T04-RECOVER-D2 복구</td><td>다시 시도 버튼은 완료, 공식 자산 재생은 남음</td><td><span class="chip need">공식 자산 필요</span></td></tr>
+    <tr><td>C20~C21</td><td>같은 날짜 1건 · 다음 날짜 새 기록</td><td>모의 시계 테스트</td><td><span class="chip done">완료</span></td></tr>
+    <tr><td>C22~C24</td><td>서로 다른 KST 날짜 실제 기록 2건 · 전일 대비 재계산</td><td>일별 기록 탭</td><td><span class="chip wait">배포 후 2일</span></td></tr>
+    <tr><td>C25~C26</td><td>개인정보 0건 · 실패는 합성 데이터만</td><td>fixture는 합성 데이터만, 커밋 작성자는 배포 때 GitHub 비공개 주소로 설정</td><td><span class="chip wait">배포 때 확인</span></td></tr>
+    <tr><td>C27~C28</td><td>확인 방법 4줄 · AI와 나의 판단 3줄</td><td>README 초안 / 직접 작성</td><td><span class="chip wait">제출 때</span></td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="next">
+  <h2>남은 일</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>순서</th><th>할 일</th><th>예상 시간</th></tr></thead><tbody>
+    <tr><td>1</td><td>추적할 값(주제) 하나 확정</td><td>10분</td></tr>
+    <tr><td>2</td><td>공식 T04 자산 4종 내려받기 → 해시 대조 → fixture 형식과 RECOVER-D2 재생 맞추기</td><td>1~1.5시간</td></tr>
+    <tr><td>3</td><td>공개 저장소 만들기 → GitHub Pages 켜기 (커밋 작성자는 GitHub 비공개 주소)</td><td>20분</td></tr>
+    <tr><td>4</td><td>첫째 날 "일별 기록 수집" 실행 → 기록 1건 확인</td><td>5분</td></tr>
+    <tr><td>5</td><td>KST 날짜가 바뀐 뒤 다시 실행 → 기록 2건 · 전일 대비 확인 (기다리는 시간은 작업 시간 아님)</td><td>5분</td></tr>
+    <tr><td>6</td><td>비밀값 검색 결과 남기기, 확인 방법 4줄 · AI와 나의 판단 3줄 작성 후 제출</td><td>30분</td></tr>
+  </tbody></table></div>
+  <p class="note">첫 실제 기록을 남기는 날이 늦어질수록 두 번째 날짜도 함께 밀립니다. 저장소 이름은 나중에 바꿀 수 있지만, Pages 주소도 같이 바뀌니 제출 URL은 이름을 확정한 뒤 적습니다.</p>
+</section>
+
+<section id="diff">
+  <h2>차별점</h2>
+  <ul class="clean">
+    <li><b>소스에 묶이지 않는 구조</b>: 데이터셋 정의만 바꾸면 날씨·환율·대기질 어느 것이든 같은 검증·저장·실패 처리를 받습니다. 주제를 늦게 정해도 코드는 그대로입니다.</li>
+    <li><b>근거가 보이는 화면</b>: 원본·저장·화면 대조 탭과 전일 대비 계산식을 화면에 그대로 띄워서, 심사자가 따로 계산하지 않아도 일치 여부를 바로 봅니다.</li>
+    <li><b>실패마다 다른 안내</b>: "오류"로 뭉뚱그리지 않고 무슨 일인지와 다음에 할 일을 유형별로 나눠 씁니다.</li>
+    <li><b>테스트가 화면으로 열림</b>: 자동 테스트 페이지를 브라우저에서 바로 열어 통과 여부를 볼 수 있습니다.</li>
+    <li><b>비밀값 차단</b>: 키나 토큰이 들어간 주소는 데이터셋으로 등록되지 않습니다.</li>
+  </ul>
+</section>
+
+</div>
+</div>
+<footer>주제는 아직 확정 전이며, 표의 데이터 소스는 실제 호출로 응답 형식을 확인한 후보입니다.</footer>
+</body>
+</html>

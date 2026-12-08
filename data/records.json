@@ -1,0 +1,6 @@
+{
+  "about": "실제 공개 데이터 소스에서 받은 일별 기록. 수집 스크립트만 이 파일을 고칩니다. 손으로 기록을 만들거나 고치지 마세요.",
+  "timezone": "Asia/Seoul",
+  "dateKeyRule": "조회 시각(fetchedAt)을 Asia/Seoul로 바꾼 날짜(YYYY-MM-DD). 같은 날짜는 최신 성공값으로 덮어쓰고 runs를 1 늘림.",
+  "records": {}
+}

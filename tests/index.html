@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>자동 테스트 · 데이터 관측 보드</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="topbar"><div class="wrap">합성 데이터와 모의 시계로만 실행하는 테스트 · 실제 기록에는 쓰지 않습니다</div></div>
+  <main class="wrap page">
+    <p><a href="../index.html">← 대시보드로</a></p>
+    <h1 class="page-title">자동 테스트</h1>
+    <p id="summary" class="muted">실행 중…</p>
+    <div class="table-wrap panel">
+      <table class="tbl">
+        <thead><tr><th>결과</th><th>테스트</th><th>내용</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="../js/core.js"></script>
+  <script src="tests.js"></script>
+  <script>
+    (async () => {
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const fx = await (await fetch('../fixtures/failures.json', { cache: 'no-store' })).json();
+      const results = await CoreTests.run(Core, fx.fixtures);
+      const passed = results.filter((r) => r.pass).length;
+      document.getElementById('summary').textContent = `${results.length}개 중 ${passed}개 통과${passed === results.length ? '' : ` · ${results.length - passed}개 실패`}`;
+      document.getElementById('rows').innerHTML = results.map((r) => `<tr>
+        <td><span class="chip ${r.pass ? 'fresh' : 'error'}">${r.pass ? '통과' : '실패'}</span></td>
+        <td>${esc(r.name)}</td><td class="wrap-cell">${esc(r.detail)}</td></tr>`).join('');
+    })();
+  </script>
+</body>
+</html>

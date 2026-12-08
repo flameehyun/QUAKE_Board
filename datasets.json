@@ -1,0 +1,73 @@
+{
+  "about": "공개 데이터셋 등록부. 비밀키가 필요 없는 공개 JSON API만 등록합니다. 수집 스크립트(scripts/collect.js)와 화면이 이 파일을 함께 읽습니다.",
+  "datasets": [
+    {
+      "id": "solar-wind",
+      "name": "태양풍 속도",
+      "category": "우주 날씨",
+      "provider": "NOAA 우주기상예보센터 (SWPC) · DSCOVR/ACE 위성 실측",
+      "place": "지구-태양 L1 지점에서 잰 태양풍 양성자 속도 (수집 시각의 순간값)",
+      "url": "https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json",
+      "docs": "https://www.swpc.noaa.gov/products/real-time-solar-wind",
+      "attribution": "Solar wind data: NOAA Space Weather Prediction Center (public domain)",
+      "map": { "value": "[0].proton_speed", "time": "[0].time_tag", "timeFormat": "auto", "unit": null, "timezone": null },
+      "unitText": "km/s",
+      "decimals": 0,
+      "refreshMin": 10
+    },
+    {
+      "id": "quakes-24h",
+      "name": "지난 24시간 전 세계 지진 수",
+      "category": "지진",
+      "provider": "미국 지질조사국 (USGS) 지진 관측망",
+      "place": "전 세계 · 규모 2.5 이상 · 조회 시점 기준 지난 24시간",
+      "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson",
+      "docs": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php",
+      "attribution": "Earthquake data: U.S. Geological Survey (public domain)",
+      "map": { "value": "metadata.count", "time": "metadata.generated", "timeFormat": "unix-ms", "unit": null, "timezone": null },
+      "unitText": "건",
+      "decimals": 0,
+      "refreshMin": 15
+    },
+    {
+      "id": "seoul-pm25",
+      "name": "서울 초미세먼지 PM2.5",
+      "category": "대기질",
+      "provider": "Open-Meteo · CAMS 대기질 모델",
+      "place": "서울특별시청 부근 (37.5665, 126.978)",
+      "url": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=37.5665&longitude=126.978&current=pm2_5&timezone=Asia%2FSeoul",
+      "docs": "https://open-meteo.com/en/docs/air-quality-api",
+      "attribution": "Air quality data by Open-Meteo.com (CC BY 4.0), Copernicus Atmosphere Monitoring Service",
+      "map": { "value": "current.pm2_5", "time": "current.time", "timeFormat": "local-kst", "unit": "current_units.pm2_5", "timezone": "timezone" },
+      "decimals": 1,
+      "refreshMin": 15
+    },
+    {
+      "id": "seoul-temp",
+      "name": "서울 기온",
+      "category": "날씨",
+      "provider": "Open-Meteo 날씨 예보 모델",
+      "place": "서울특별시청 부근 (37.5665, 126.978)",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m&timezone=Asia%2FSeoul",
+      "docs": "https://open-meteo.com/en/docs",
+      "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
+      "map": { "value": "current.temperature_2m", "time": "current.time", "timeFormat": "local-kst", "unit": "current_units.temperature_2m", "timezone": "timezone" },
+      "decimals": 1,
+      "refreshMin": 15
+    },
+    {
+      "id": "usd-krw",
+      "name": "원/달러 환율",
+      "category": "환율",
+      "provider": "ExchangeRate-API (open access)",
+      "place": "1 USD 기준",
+      "url": "https://open.er-api.com/v6/latest/USD",
+      "docs": "https://www.exchangerate-api.com/docs/free",
+      "attribution": "Rates By Exchange Rate API (https://www.exchangerate-api.com)",
+      "map": { "value": "rates.KRW", "time": "time_last_update_unix", "timeFormat": "unix", "unit": null, "timezone": null },
+      "unitText": "KRW / 1 USD",
+      "decimals": 2,
+      "refreshMin": 60
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "about": "합성(가짜) 실패 fixture. 실제 데이터 소스를 부르지 않고 실패 응답을 흉내냅니다. 이 결과는 일별 기록이나 마지막 정상값에 저장되지 않습니다.",
+  "synthetic": true,
+  "fixtures": [
+    {
+      "id": "timeout",
+      "label": "응답 지연",
+      "expect": "TIMEOUT",
+      "description": "응답을 끝내 돌려주지 않음 → 5초 뒤 시간 초과",
+      "response": { "hang": true }
+    },
+    {
+      "id": "auth-403",
+      "label": "401/403 거부",
+      "expect": "AUTH_REJECTED",
+      "description": "HTTP 403 Forbidden 응답",
+      "response": { "status": 403, "body": { "error": true, "reason": "Forbidden (synthetic fixture)" } }
+    },
+    {
+      "id": "rate-limit-429",
+      "label": "호출 제한",
+      "expect": "RATE_LIMITED",
+      "description": "HTTP 429 Too Many Requests, Retry-After: 60",
+      "response": { "status": 429, "headers": { "Retry-After": "60" }, "body": { "error": true, "reason": "Too many requests (synthetic fixture)" } }
+    },
+    {
+      "id": "offline",
+      "label": "오프라인",
+      "expect": "OFFLINE",
+      "description": "기기가 오프라인인 상태 (navigator.onLine = false)",
+      "response": { "offline": true }
+    },
+    {
+      "id": "schema-changed",
+      "label": "응답 형식 변경",
+      "expect": "SCHEMA_CHANGED",
+      "description": "HTTP 200이지만 필드 이름과 구조가 바뀐 응답",
+      "response": { "status": 200, "body": { "version": 2, "data": { "observations": [{ "observedAt": "2000-01-01T00:00:00Z", "reading": 12.3 }] } } }
+    }
+  ]
+}
