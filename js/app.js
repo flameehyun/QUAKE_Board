@@ -1,4 +1,4 @@
-// ===== 화면: 정리(목록) · 저장(일별 기록) · 관측(상태·로그) · 관리(추가·수정·삭제) =====
+// ===== 화면: 지진 수 한 데이터셋의 현재 값 · 지역별/규모별 정리 · 일별 기록 · 상태와 로그 =====
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,10 +14,9 @@
   };
 
   // ---------- 데이터셋 ----------
+  // 화면은 등록부의 첫 번째 데이터셋(지진 수) 하나만 보여줍니다.
   function allDatasets() {
-    const reg = S.registry.map((d) => ({ ...d, origin: 'registry' }));
-    const local = Store.custom.filter((c) => !S.registry.some((r) => r.id === c.id)).map((d) => ({ ...d, origin: 'local' }));
-    return [...reg, ...local];
+    return S.registry.slice(0, 1).map((d) => ({ ...d, origin: 'registry' }));
   }
   const getDs = (id) => allDatasets().find((d) => d.id === id);
   const publicRows = (id) => (S.publicRecords[id] || []);
@@ -82,16 +81,33 @@
   }
 
   // ---------- 그리기 ----------
-  function renderList() {
-    $('dsList').innerHTML = allDatasets().map((ds) => {
-      const v = viewOf(ds.id);
-      const lg = v.status.lastGood;
-      return `<li><button type="button" class="ds-item${ds.id === S.selected ? ' active' : ''}" data-id="${esc(ds.id)}" aria-current="${ds.id === S.selected}">
-        <span class="ds-item-top"><span class="ds-item-name">${esc(ds.name)}</span>${chip(v.status.freshness, v.loading)}</span>
-        <span class="ds-item-val">${lg ? `${esc(fmtNum(lg.value, ds.decimals))} <small>${esc(lg.unit)}</small>` : '–'}</span>
-        <span class="ds-item-meta">${esc(ds.category || '분류 없음')}${ds.origin === 'local' ? ' · 내 브라우저' : ''}${v.status.errorCode !== 'none' ? ` · ${esc(v.status.errorCode)}` : ''}</span>
-      </button></li>`;
-    }).join('');
+  // 지역별 · 규모별 정리: 화면 대표값과 같은 응답(마지막 정상값)의 features 목록에서 계산
+  function renderBreakdown(v) {
+    const lg = v.status.lastGood;
+    const bd = lg ? Core.quakeBreakdown(lg.raw) : null;
+    $('bdNote').textContent = lg ? `조회 ${fmtStamp(lg.fetchedAt)} 응답 기준${v.status.freshness === 'stale' ? ' · 오래된 값 (stale)' : ''}` : '';
+    $('breakdown').closest('.breakdown').classList.toggle('is-stale', v.status.freshness === 'stale');
+    if (!bd) { $('breakdown').innerHTML = '<p class="empty">아직 정상 응답이 없어요.</p>'; return; }
+    const max = Math.max(1, ...bd.regions.map((r) => r.count));
+    const TOP = 8;
+    const top = bd.regions.slice(0, TOP);
+    const rest = bd.regions.slice(TOP);
+    const restSum = rest.reduce((s, r) => s + r.count, 0);
+    const bar = (name, count, cls) => `<li class="${cls || ''}"><span class="bd-name">${esc(name)}</span><span class="bd-bar"><span style="width:${(count / max) * 100}%"></span></span><span class="bd-num">${count}건</span></li>`;
+    const bmax = Math.max(1, ...bd.bands.map((b) => b.count));
+    $('breakdown').innerHTML = `
+      <div class="bd-grid">
+        <div>
+          <h4>지역별 <span class="muted small">${bd.regions.length}개 지역 · USGS 표기 그대로</span></h4>
+          <ol class="bd-list">${top.map((r) => bar(r.name, r.count)).join('')}${rest.length ? bar(`그 밖의 ${rest.length}개 지역`, restSum, 'bd-rest') : ''}</ol>
+        </div>
+        <div>
+          <h4>규모별</h4>
+          <ol class="bd-list bands">${bd.bands.map((b) => `<li><span class="bd-name">M ${esc(b.label)}</span><span class="bd-bar"><span style="width:${(b.count / bmax) * 100}%"></span></span><span class="bd-num">${b.count}건</span></li>`).join('')}</ol>
+          ${bd.strongest ? `<div class="bd-max"><span class="muted small">가장 강한 지진</span><b>M ${esc(bd.strongest.mag.toFixed(1))}</b><span>${esc(bd.strongest.place)}</span><span class="muted small">${esc(fmtStamp(bd.strongest.time))}</span></div>` : ''}
+        </div>
+      </div>
+      <p class="bd-check">지역별 합계 <b>${bd.total}건</b> · 대표값 <code>metadata.count</code> <b>${esc(bd.count)}건</b> ${bd.matches ? '<span class="chip fresh">일치</span>' : '<span class="chip error">불일치</span>'}</p>`;
   }
 
   function renderBanner(ds, v) {
@@ -181,9 +197,7 @@
   function renderRecords(ds) {
     $('publicRecords').innerHTML = S.publicError
       ? `<p class="empty">공개 기록 파일을 읽지 못했어요: ${esc(S.publicError)}</p>`
-      : ds.origin === 'local'
-        ? '<p class="empty">이 브라우저에서 추가한 데이터셋이라 공개 기록이 없어요. 공개 기록을 남기려면 datasets.json에 등록하세요.</p>'
-        : recordsTable(ds, publicRows(ds.id), `아직 공개 기록이 없어요. 저장소의 Actions에서 "일별 기록 수집"을 <code>${esc(ds.id)}</code>로 실행하면 생겨요.`);
+      : recordsTable(ds, publicRows(ds.id), `아직 공개 기록이 없어요. 저장소의 Actions에서 "일별 기록 수집"을 <code>${esc(ds.id)}</code>로 실행하면 생겨요.`);
     $('localRecords').innerHTML = recordsTable(ds, Store.localRecords(ds.id), '아직 이 브라우저 기록이 없어요. "지금 조회"에 성공하면 오늘 날짜로 1건 저장돼요.');
   }
 
@@ -239,9 +253,9 @@
     const lg = v.status.lastGood;
     const m = ds.map;
     const read = (p) => (lg && p ? JSON.stringify(Core.getPath(lg.raw, p)) : '–');
-    const { origin, ...def } = ds;
+    const { origin, ...def } = ds; // eslint-disable-line no-unused-vars
     $('define').innerHTML = `
-      <p class="muted small">${origin === 'registry' ? '공개 등록부(datasets.json)의 데이터셋이에요. 수정하려면 "정의 수정"으로 복제한 뒤 바꾸세요.' : '이 브라우저에서 추가한 데이터셋이에요.'}</p>
+      <p class="muted small">어디서 어떤 필드를 읽는지 정한 설정이에요 (datasets.json). 응답 형식이 바뀌면 여기 경로를 고칩니다.</p>
       <div class="table-wrap"><table class="tbl">
         <thead><tr><th>항목</th><th>설정</th><th>마지막 정상 응답에서 읽은 값</th></tr></thead>
         <tbody>
@@ -261,109 +275,23 @@
   }
 
   function render() {
-    renderList();
     const ds = getDs(S.selected);
     if (!ds) return;
     const v = viewOf(ds.id);
-    $('dsCategory').textContent = `${ds.category || '분류 없음'}${ds.origin === 'local' ? ' · 이 브라우저에서 추가' : ' · 공개 등록부'}`;
+    $('dsCategory').textContent = ds.category || '';
+    $('detail').dataset.accent = ds.accent || '';
     $('dsName').textContent = ds.name;
     $('dsProvider').textContent = ds.provider || '';
     $('fetchBtn').disabled = v.loading;
     $('recoverBtn').disabled = v.loading;
-    $('editBtn').textContent = ds.origin === 'local' ? '정의 수정' : '복제해서 수정';
     renderBanner(ds, v);
     renderHero(ds, v);
+    renderBreakdown(v);
     renderRecords(ds);
     renderCompare(ds, v);
     renderLog(ds);
     renderDefine(ds, v);
     renderTabs();
-  }
-
-  function select(id) {
-    S.selected = id;
-    Store.selected = id;
-    render();
-  }
-
-  // ---------- 관리: 데이터셋 편집기 ----------
-  let editing = null; // { mode: 'new'|'edit'|'copy', id }
-
-  function fillEditor(ds) {
-    const m = (ds && ds.map) || {};
-    $('f-id').value = ds ? ds.id : '';
-    $('f-name').value = ds ? ds.name : '';
-    $('f-category').value = (ds && ds.category) || '';
-    $('f-provider').value = (ds && ds.provider) || '';
-    $('f-url').value = (ds && ds.url) || '';
-    $('f-place').value = (ds && ds.place) || '';
-    $('f-value').value = m.value || '';
-    $('f-time').value = m.time || '';
-    $('f-timeFormat').value = m.timeFormat || 'local-kst';
-    $('f-unit').value = m.unit || '';
-    $('f-unitText').value = (ds && ds.unitText) || '';
-    $('f-tz').value = m.timezone || '';
-    $('f-decimals').value = ds && ds.decimals !== undefined ? ds.decimals : 2;
-    $('f-refresh').value = (ds && ds.refreshMin) || 30;
-  }
-
-  function readDraft() {
-    const t = (id) => $(id).value.trim();
-    const draft = {
-      id: t('f-id'), name: t('f-name'), category: t('f-category'), provider: t('f-provider'),
-      place: t('f-place'), url: t('f-url'),
-      map: { value: t('f-value'), time: t('f-time'), timeFormat: $('f-timeFormat').value, unit: t('f-unit') || null, timezone: t('f-tz') || null },
-      decimals: Number($('f-decimals').value || 2),
-      refreshMin: Math.max(5, Number($('f-refresh').value || 30)),
-    };
-    if (t('f-unitText')) draft.unitText = t('f-unitText');
-    return draft;
-  }
-
-  function draftProblems(draft) {
-    const p = Core.validateDataset(draft);
-    if (S.registry.some((r) => r.id === draft.id)) p.push('공개 등록부에 같은 ID가 있어요. 다른 ID를 쓰세요');
-    if (editing.mode !== 'edit' && Store.custom.some((c) => c.id === draft.id)) p.push('이 브라우저에 같은 ID가 이미 있어요');
-    return p;
-  }
-
-  function openEditor(mode, ds) {
-    editing = { mode, id: ds ? ds.id : null };
-    $('editor-title').textContent = mode === 'new' ? '데이터셋 추가' : mode === 'edit' ? '데이터셋 수정' : '등록부 데이터셋 복제';
-    fillEditor(mode === 'copy' ? { ...ds, id: `${ds.id}-copy`, name: `${ds.name} (복제)` } : ds);
-    $('f-id').readOnly = mode === 'edit';
-    $('deleteDs').hidden = mode !== 'edit';
-    $('deleteDs').textContent = '이 데이터셋 삭제';
-    $('deleteDs').dataset.armed = '';
-    $('editorProblems').textContent = '';
-    $('editorPreview').innerHTML = '';
-    $('editor').showModal();
-  }
-
-  async function testDraft() {
-    const draft = readDraft();
-    const problems = Core.validateDataset(draft);
-    $('editorProblems').textContent = problems.join(' · ');
-    if (problems.length) return;
-    $('editorPreview').innerHTML = '<p class="muted">조회 중…</p>';
-    try {
-      const r = await Core.fetchDataset(draft, (url, init) => fetch(url, init));
-      $('editorPreview').innerHTML = `<p><span class="chip fresh">성공</span> 값 <b>${esc(r.normalized.value)}</b> ${esc(r.normalized.unit)} · 출처 시각 ${esc(fmtStamp(r.normalized.sourceTime))} · ${esc(r.ms)}ms</p>
-        <details class="raw" open><summary>원본 응답</summary><pre>${esc(JSON.stringify(r.raw, null, 2).slice(0, 4000))}</pre></details>`;
-    } catch (e) {
-      $('editorPreview').innerHTML = `<p><span class="chip error">${esc(e.code || 'ERROR')}</span> ${esc(e.message)}</p>${e.code === 'NETWORK_ERROR' ? '<p class="muted small">브라우저에서 부를 수 없는 주소(CORS 미허용)일 수도 있어요.</p>' : ''}`;
-    }
-  }
-
-  async function copyText(text, fallbackEl) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast('복사했어요');
-    } catch (e) {
-      fallbackEl.innerHTML = `<textarea class="copy-area" rows="10" readonly>${esc(text)}</textarea>`;
-      fallbackEl.querySelector('textarea').select();
-      toast('자동 복사가 막혀 있어요. 선택된 글자를 직접 복사하세요');
-    }
   }
 
   let toastTimer;
@@ -376,10 +304,6 @@
 
   // ---------- 이벤트 ----------
   function bind() {
-    $('dsList').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-id]');
-      if (b) select(b.dataset.id);
-    });
     $('fetchBtn').addEventListener('click', () => check(S.selected));
     $('recoverBtn').addEventListener('click', () => check(S.selected));
     $('banner').addEventListener('click', (e) => {
@@ -393,43 +317,6 @@
       $('banner').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { S.tab = t.dataset.tab; renderTabs(); }));
-
-    $('addBtn').addEventListener('click', () => openEditor('new', null));
-    $('editBtn').addEventListener('click', () => {
-      const ds = getDs(S.selected);
-      openEditor(ds.origin === 'local' ? 'edit' : 'copy', ds);
-    });
-    $('cancelEdit').addEventListener('click', () => $('editor').close());
-    $('testDraft').addEventListener('click', testDraft);
-    $('copyDraft').addEventListener('click', () => {
-      const d = readDraft();
-      copyText(JSON.stringify(d, null, 2), $('editorPreview'));
-    });
-    $('saveDraft').addEventListener('click', () => {
-      const draft = readDraft();
-      const problems = draftProblems(draft);
-      $('editorProblems').textContent = problems.join(' · ');
-      if (problems.length) return;
-      Store.saveCustom(draft);
-      delete S.view[draft.id];
-      $('editor').close();
-      select(draft.id);
-      toast('데이터셋을 저장했어요');
-      check(draft.id);
-    });
-    $('deleteDs').addEventListener('click', () => {
-      const btn = $('deleteDs');
-      if (!btn.dataset.armed) {
-        btn.dataset.armed = '1';
-        btn.textContent = '한 번 더 누르면 기록까지 삭제돼요';
-        return;
-      }
-      Store.removeCustom(editing.id);
-      delete S.view[editing.id];
-      $('editor').close();
-      select(allDatasets()[0].id);
-      toast('데이터셋을 삭제했어요');
-    });
   }
 
   // ---------- 시작 ----------
@@ -457,12 +344,12 @@
     } catch (e) {
       S.fixtures = [];
     }
-    $('footer').innerHTML = `공개 데이터만 사용하며 개인정보나 비밀키를 저장하지 않습니다.<br>${S.registry.map((d) => esc(d.attribution)).join(' · ')}`;
+    $('footer').innerHTML = `공개 데이터만 사용하며 개인정보나 비밀키를 저장하지 않습니다.<br>${allDatasets().map((d) => esc(d.attribution)).join(' · ')}`;
     renderFixtures();
 
     const list = allDatasets();
     if (!list.length) { $('dsName').textContent = '데이터셋이 없어요'; return; }
-    S.selected = list.some((d) => d.id === Store.selected) ? Store.selected : list[0].id;
+    S.selected = list[0].id;
     render();
     list.forEach((d) => check(d.id));
 

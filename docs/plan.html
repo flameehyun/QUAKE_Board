@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>데이터 관측 보드 기획서</title>
-<meta name="claude:search" content="외부 공개 데이터를 조회·저장·관측·관리하는 대시보드의 기획서입니다. 과제 요구사항 해석, 기능, 상태 모델, 실패 다섯 유형, 일별 기록 규칙, 화면 구성, 통과 기준 대응표, 남은 일정을 정리했습니다. 연하늘 바탕의 공공기관 문서처럼 보입니다.">
+<title>지진 관측 보드 기획서</title>
+<meta name="claude:search" content="지난 24시간 전 세계 지진 수(USGS)를 매일 조회·저장하고 지역별·규모별로 정리하는 대시보드의 기획서입니다. 과제 요구사항 해석, 기능, 상태 모델, 실패 다섯 유형, 일별 기록 규칙, 화면 구성, 통과 기준 대응표, 남은 일정을 정리했습니다. 연하늘 바탕의 공공기관 문서처럼 보입니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE: 차분한 공공 문서 · 결론 먼저
@@ -42,6 +42,7 @@ p{max-width:70ch}
 .sum div{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
 .sum b{display:block;font-family:var(--head);font-size:16px;margin-bottom:2px}
 .sum p{margin:0;font-size:15px;color:var(--soft)}
+.pick{border:1px solid #cdb8a8;border-left:6px solid #4a3226;background:#f7f1ec;border-radius:8px;padding:14px 18px;margin:4px 0 14px}.pick b{font-family:var(--head);font-size:17px;color:#4a3226}.pick p{margin:6px 0 0}
 .note{background:var(--blue-soft);border-radius:6px;padding:12px 16px;font-size:15px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
@@ -63,12 +64,12 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="gov">개인 프로젝트 기획서 · v0.2 · 부트캠프 과제 T04 외부 데이터 모니터링 대시보드</div>
+<div class="gov">개인 프로젝트 기획서 · v0.3 · 부트캠프 과제 T04 외부 데이터 모니터링 대시보드</div>
 <header class="hero"><div class="in">
   <p class="kicker">기획서</p>
-  <h1>데이터 관측 보드</h1>
-  <p class="lede">공개 데이터 하나를 매일 조회해 저장하고, 데이터 소스가 늦거나 실패해도 마지막 정상값을 지키면서 지금 상태를 사실대로 보여주는 대시보드입니다. 주제(추적할 값)는 아직 고르는 중이라, 데이터셋 정의만 바꾸면 어떤 공개 API든 같은 방식으로 다루도록 설계했습니다.</p>
-  <div class="facts"><span>작성일 <b>2026-12-08</b></span><span>과제 시간 <b>6~7시간 · 실제 날짜 2일</b></span><span>구현 상태 <b>코드 완성 · 배포 전</b></span></div>
+  <h1>지진 관측 보드</h1>
+  <p class="lede"><b>지난 24시간 전 세계 지진 수</b>(미국 지질조사국 USGS, 규모 2.5 이상)를 매일 조회해 하루 1건씩 저장하고, 같은 응답으로 지역별·규모별 분포를 정리합니다. 데이터 소스가 늦거나 실패해도 마지막 정상값을 지키면서 지금 상태를 사실대로 보여줍니다.</p>
+  <div class="facts"><span>작성일 <b>2026-12-08</b></span><span>과제 시간 <b>6~7시간 · 실제 날짜 2일</b></span><span>추적 값 <b>전 세계 지진 수 (USGS)</b></span><span>구현 상태 <b>코드 완성 · 배포 전</b></span></div>
 </div></header>
 
 <div class="main">
@@ -84,10 +85,10 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
   <h2>한눈에 보기</h2>
   <p>과제의 핵심은 값이 잘 들어올 때가 아니라 <b>늦거나 틀릴 때 무엇을 보여주느냐</b>입니다. 그래서 화면의 모든 값에 출처·출처 시각·조회 시각·기준 시간대를 붙이고, 실패하면 유형별 설명과 다음 조치를 보여주며, 마지막 정상값은 지우지 않고 "오래된 값"으로 표시합니다.</p>
   <div class="sum">
-    <div><b>정리</b><p>데이터셋 등록부(어디서, 어떤 필드를 읽을지)로 여러 공개 데이터를 한 목록에 모읍니다.</p></div>
+    <div><b>정리</b><p>지난 24시간 지진을 지역별·규모별로 나누고 가장 강한 지진을 뽑습니다. 합계가 대표값과 같은지 화면에서 대조합니다.</p></div>
     <div><b>저장</b><p>Asia/Seoul 날짜를 고유키로 하루 1건씩 기록하고, 원본 응답도 함께 보관합니다.</p></div>
     <div><b>관측</b><p>fresh / stale / error_code 상태, 실패 유형별 설명과 조치, 조회 로그를 보여줍니다.</p></div>
-    <div><b>관리</b><p>데이터셋을 추가·수정·복제·삭제하고, 추가 전에 테스트 조회로 미리 확인합니다.</p></div>
+    <div><b>설정</b><p>어디서 어떤 필드를 읽는지는 <code>datasets.json</code> 한 곳에 있어서, 응답 형식이 바뀌면 경로만 고칩니다.</p></div>
   </div>
 </section>
 
@@ -136,8 +137,8 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
   <div class="scroll"><table class="stack">
     <thead><tr><th>영역</th><th>기능</th><th>설명</th><th>상태</th></tr></thead>
     <tbody>
-      <tr><td>정리</td><td>데이터셋 등록부</td><td><code>datasets.json</code>에 요청 주소, 값·시각·단위 경로, 시각 형식, 소수 자릿수를 정의</td><td><span class="chip done">완료</span></td></tr>
-      <tr><td>정리</td><td>데이터셋 목록</td><td>왼쪽 목록에 현재 값·단위·상태 칩을 함께 표시</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>설정</td><td>데이터셋 정의</td><td><code>datasets.json</code>에 요청 주소, 값·시각·단위 경로, 시각 형식, 소수 자릿수를 정의</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>정리</td><td>지역별 · 규모별 정리</td><td>같은 응답의 <code>features</code>에서 지역(place 마지막 부분)별 건수 상위 8곳과 나머지, 규모 4구간, 가장 강한 지진. 지역별 합계 = <code>metadata.count</code> 대조</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>저장</td><td>공개 일별 기록</td><td><code>data/records.json</code>에 원본 응답과 함께 하루 1건. GitHub Actions 수동 실행으로만 기록</td><td><span class="chip wait">배포 후</span></td></tr>
       <tr><td>저장</td><td>브라우저 기록·마지막 정상값</td><td>조회 성공마다 이 브라우저에 하루 1건 저장, 마지막 정상값 보관</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>관측</td><td>현재 값 패널</td><td>값, 단위, 출처와 요청 URL, 출처 시각(원본 값 함께), 조회 시각, 기준 시간대, 상태</td><td><span class="chip done">완료</span></td></tr>
@@ -145,8 +146,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
       <tr><td>관측</td><td>원본·저장·화면 대조</td><td>마지막 정상 응답의 원본 필드, 저장값, 화면 표시값을 나란히 놓고 일치 여부 표시</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>관측</td><td>실패 재현</td><td>합성 fixture 5종을 버튼으로 재생. 결과는 기록에 저장하지 않음</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>관측</td><td>관측 로그</td><td>조회마다 시각, 실제/합성, 결과 코드, 걸린 시간을 기록</td><td><span class="chip done">완료</span></td></tr>
-      <tr><td>관리</td><td>데이터셋 추가·수정·삭제</td><td>테스트 조회로 미리 확인, 키가 들어간 주소 거부, 등록부용 JSON 복사</td><td><span class="chip done">완료</span></td></tr>
-      <tr><td>품질</td><td>자동 테스트</td><td>모의 시계·합성 데이터로 10개 항목 검사 (브라우저 페이지와 Node 둘 다)</td><td><span class="chip done">10/10 통과</span></td></tr>
+      <tr><td>품질</td><td>자동 테스트</td><td>모의 시계·합성 데이터로 12개 항목 검사 (브라우저 페이지와 Node 둘 다)</td><td><span class="chip done">12/12 통과</span></td></tr>
     </tbody></table></div>
 </section>
 
@@ -189,20 +189,25 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
 </section>
 
 <section id="sources">
-  <h2>데이터 소스 후보</h2>
-  <p>모두 비밀키 없이 브라우저에서 바로 부를 수 있고, 응답 안에 값·단위·시각이 들어 있어 화면 요구사항을 채울 수 있음을 실제 호출로 확인했습니다. 최종 주제는 이 중에서 고르거나 같은 조건의 소스를 추가합니다.</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>데이터셋</th><th>제공처</th><th>값 경로</th><th>출처 시각</th><th>단위</th></tr></thead><tbody>
-    <tr><td>서울 초미세먼지 PM2.5</td><td>Open-Meteo · CAMS 모델</td><td><code>current.pm2_5</code></td><td><code>current.time</code> (KST, 1시간 단위)</td><td>응답의 <code>μg/m³</code></td></tr>
-    <tr><td>서울 기온</td><td>Open-Meteo 예보 모델</td><td><code>current.temperature_2m</code></td><td><code>current.time</code> (KST, 15분 단위)</td><td>응답의 <code>°C</code></td></tr>
-    <tr><td>원/달러 환율</td><td>ExchangeRate-API</td><td><code>rates.KRW</code></td><td><code>time_last_update_unix</code> (하루 1회 갱신)</td><td>KRW / 1 USD</td></tr>
+  <h2>데이터 소스</h2>
+  <div class="pick"><b>선택: 지난 24시간 전 세계 지진 수</b>
+    <p>미국 지질조사국(USGS) 지진 피드 <code>earthquake.usgs.gov/…/summary/2.5_day.geojson</code>. 값은 <code>metadata.count</code>(건), 출처 시각은 <code>metadata.generated</code>(유닉스 밀리초 → KST로 변환해 원본과 함께 표시). 키 없음 · CORS 허용 · 1분마다 갱신 · 공공 저작물.</p>
+    <p>고른 이유: 날씨·환율처럼 뻔하지 않으면서, 매일 실제로 값이 달라지고(하루 수십 건), 사람이 아닌 자연 현상이라 개인정보와 무관합니다. 응답에 개수와 생성 시각이 함께 있어 원본 = 저장값 = 화면값 대조가 단순합니다.</p>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>항목</th><th>응답 필드</th><th>쓰임</th></tr></thead><tbody>
+    <tr><td>대표값</td><td><code>metadata.count</code></td><td>현재 값 · 일별 기록 · 전일 대비 (단위: 건)</td></tr>
+    <tr><td>출처 시각</td><td><code>metadata.generated</code> (유닉스 밀리초)</td><td>KST로 바꿔 표시, 원본 값도 함께</td></tr>
+    <tr><td>지역</td><td><code>features[].properties.place</code></td><td>마지막 쉼표 뒤 (예: "…, Alaska" → Alaska). USGS 표기 그대로</td></tr>
+    <tr><td>규모</td><td><code>features[].properties.mag</code></td><td>2.5~3.9 / 4.0~4.9 / 5.0~5.9 / 6.0 이상, 가장 강한 지진</td></tr>
   </tbody></table></div>
-  <p class="note">선정 기준: 개인과 무관한 공개 데이터 · 키 없음 · CORS 허용 · 매일 실제로 값이 변함 · 출처 시각이 응답에 있음. 하루 1번 비교하는 과제라 하루 1회 갱신되는 환율이 전일 대비를 설명하기 가장 쉽습니다.</p>
+  <p class="note">주의: 지진 수는 "조회 시점 기준 지난 24시간" 이동 집계라 조회 시각에 따라 값이 달라집니다. 두 날 모두 비슷한 시각(예: 오전 10시 KST)에 수집해 전일 대비를 공정하게 비교합니다. 예비 주제로 NOAA 태양풍 속도도 같은 조건(키 없음 · CORS · 출처 시각 포함)을 만족하는 것을 확인했습니다.</p>
 </section>
 
 <section id="screens">
   <h2>화면 구성</h2>
-  <p>한 화면에 왼쪽 데이터셋 목록, 오른쪽 선택한 데이터셋의 관측 상세를 둡니다. 상세는 위에서부터 상태 배너 → 현재 값 패널 → 탭 다섯 개(일별 기록 · 원본·저장·화면 대조 · 실패 재현 · 관측 로그 · 데이터셋 정의) 순서입니다. 900px보다 좁으면 목록이 위로 올라가 1단이 됩니다.</p>
-  <p>상태별 화면은 별도 목업 파일(정상 · 실패 · 일별 기록 · 데이터셋 추가 · 휴대폰)에 그려 두었습니다.</p>
+  <p>지진 수 하나만 보여주는 1단 화면입니다. 위에서부터 상태 배너 → 현재 값 패널 → 지역별·규모별 정리 → 탭 다섯 개(일별 기록 · 원본·저장·화면 대조 · 실패 재현 · 관측 로그 · 데이터셋 정의) 순서입니다.</p>
+  <p>색: 바탕은 연하늘 공공 스타일을 유지하고, 지진 주제 포인트로 흑갈색(<code>#4a3226</code>)을 제목·현재 값·막대에 씁니다. 빨강(오류)·주황(오래된 값)·초록(정상)은 상태 전용이라 포인트 색으로 쓰지 않습니다.</p>
+  <p>상태별 화면은 별도 목업 파일(정상 · 실패 · 일별 기록 · 지역별 정리 · 휴대폰)에 그려 두었습니다.</p>
 </section>
 
 <section id="criteria">
@@ -225,7 +230,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
 <section id="next">
   <h2>남은 일</h2>
   <div class="scroll"><table class="stack"><thead><tr><th>순서</th><th>할 일</th><th>예상 시간</th></tr></thead><tbody>
-    <tr><td>1</td><td>추적할 값(주제) 하나 확정</td><td>10분</td></tr>
+    <tr><td>1</td><td><s>추적할 값(주제) 하나 확정</s> → 완료: 전 세계 지진 수</td><td>완료</td></tr>
     <tr><td>2</td><td>공식 T04 자산 4종 내려받기 → 해시 대조 → fixture 형식과 RECOVER-D2 재생 맞추기</td><td>1~1.5시간</td></tr>
     <tr><td>3</td><td>공개 저장소 만들기 → GitHub Pages 켜기 (커밋 작성자는 GitHub 비공개 주소)</td><td>20분</td></tr>
     <tr><td>4</td><td>첫째 날 "일별 기록 수집" 실행 → 기록 1건 확인</td><td>5분</td></tr>
@@ -238,7 +243,8 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
 <section id="diff">
   <h2>차별점</h2>
   <ul class="clean">
-    <li><b>소스에 묶이지 않는 구조</b>: 데이터셋 정의만 바꾸면 날씨·환율·대기질 어느 것이든 같은 검증·저장·실패 처리를 받습니다. 주제를 늦게 정해도 코드는 그대로입니다.</li>
+    <li><b>숫자 하나에 그치지 않는 정리</b>: "오늘 52건"과 함께 어디서(지역별) 얼마나 세게(규모별) 일어났는지를 같은 응답에서 정리하고, 그 합계가 대표값과 같은지 화면에서 대조합니다.</li>
+    <li><b>소스에 묶이지 않는 구조</b>: 데이터셋 정의만 바꾸면 다른 공개 API도 같은 검증·저장·실패 처리를 받습니다.</li>
     <li><b>근거가 보이는 화면</b>: 원본·저장·화면 대조 탭과 전일 대비 계산식을 화면에 그대로 띄워서, 심사자가 따로 계산하지 않아도 일치 여부를 바로 봅니다.</li>
     <li><b>실패마다 다른 안내</b>: "오류"로 뭉뚱그리지 않고 무슨 일인지와 다음에 할 일을 유형별로 나눠 씁니다.</li>
     <li><b>테스트가 화면으로 열림</b>: 자동 테스트 페이지를 브라우저에서 바로 열어 통과 여부를 볼 수 있습니다.</li>
@@ -248,6 +254,6 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
 
 </div>
 </div>
-<footer>주제는 아직 확정 전이며, 표의 데이터 소스는 실제 호출로 응답 형식을 확인한 후보입니다.</footer>
+<footer>Earthquake data: U.S. Geological Survey (public domain). 응답 필드는 실제 호출로 확인했습니다.</footer>
 </body>
 </html>

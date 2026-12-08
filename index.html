@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>데이터 관측 보드</title>
+  <title>지진 관측 보드</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <a class="skip" href="#detail">본문 바로가기</a>
-  <div class="topbar"><div class="wrap">공개 데이터셋을 정리 · 저장 · 관측 · 관리하는 대시보드 · 기준 시간대 Asia/Seoul (UTC+9)</div></div>
+  <div class="topbar"><div class="wrap">전 세계 지진 수를 매일 관측·기록하는 대시보드 · 기준 시간대 Asia/Seoul (UTC+9)</div></div>
   <header class="header">
     <div class="wrap header-inner">
-      <h1 class="logo">데이터 관측 보드</h1>
+      <h1 class="logo">지진 관측 보드</h1>
       <nav class="gnb" aria-label="주 메뉴">
         <a href="#detail">대시보드</a>
         <a href="tests/index.html">자동 테스트</a>
@@ -22,17 +22,7 @@
   </header>
 
   <div class="wrap layout">
-    <!-- 정리: 데이터셋 목록 -->
-    <aside class="sidebar" aria-labelledby="list-title">
-      <div class="side-head">
-        <h2 id="list-title" class="sec-title">데이터셋</h2>
-        <button class="btn small" type="button" id="addBtn">+ 추가</button>
-      </div>
-      <ul id="dsList" class="ds-list"></ul>
-      <p class="hint">공개 등록부(datasets.json) 데이터셋과 이 브라우저에서 추가한 데이터셋이 함께 보여요.</p>
-    </aside>
-
-    <!-- 관측: 선택한 데이터셋 -->
+    <!-- 관측 -->
     <main id="detail" class="detail">
       <div class="detail-head">
         <div>
@@ -42,7 +32,6 @@
         </div>
         <div class="head-actions">
           <button class="btn primary" type="button" id="fetchBtn">지금 조회</button>
-          <button class="btn" type="button" id="editBtn">정의 수정</button>
         </div>
       </div>
 
@@ -62,6 +51,11 @@
           <div><dt>기준 시간대</dt><dd id="metaTz"></dd></div>
           <div><dt>상태</dt><dd id="metaStatus"></dd></div>
         </dl>
+      </section>
+
+      <section class="panel breakdown" aria-labelledby="bd-title">
+        <h3 class="panel-title" id="bd-title">지역별 · 규모별 정리 <span class="muted small" id="bdNote"></span></h3>
+        <div id="breakdown"></div>
       </section>
 
       <div class="tabs" role="tablist" aria-label="상세 보기">
@@ -106,47 +100,6 @@
   <footer class="footer">
     <div class="wrap" id="footer">공개 데이터만 사용하며 개인정보나 비밀키를 저장하지 않습니다.</div>
   </footer>
-
-  <!-- 관리: 데이터셋 추가·수정 -->
-  <dialog id="editor" class="editor" aria-labelledby="editor-title">
-    <form id="editorForm" method="dialog">
-      <h2 id="editor-title" class="sec-title">데이터셋 추가</h2>
-      <p class="muted small">비밀키가 필요 없는 공개 JSON API만 등록할 수 있어요. 여기서 저장한 데이터셋은 이 브라우저에만 남고, 공개 등록에는 "등록부용 JSON 복사" 결과를 datasets.json에 붙여 넣으세요.</p>
-      <div class="form-grid">
-        <label class="field"><span>ID (영문 소문자·숫자·하이픈)</span><input id="f-id" required></label>
-        <label class="field"><span>이름</span><input id="f-name" required></label>
-        <label class="field"><span>분류</span><input id="f-category" placeholder="예: 환율, 날씨, 교통"></label>
-        <label class="field"><span>제공처</span><input id="f-provider"></label>
-        <label class="field wide"><span>요청 주소 (https)</span><input id="f-url" type="url" required></label>
-        <label class="field"><span>대상 설명</span><input id="f-place" placeholder="예: 1 USD 기준"></label>
-        <label class="field"><span>값 경로</span><input id="f-value" placeholder="예: rates.KRW" required></label>
-        <label class="field"><span>출처 시각 경로</span><input id="f-time" placeholder="예: current.time" required></label>
-        <label class="field"><span>출처 시각 형식</span>
-          <select id="f-timeFormat">
-            <option value="local-kst">KST 시각 문자열 (2026-12-08T10:00)</option>
-            <option value="unix">유닉스 초 (1796601751)</option>
-            <option value="unix-ms">유닉스 밀리초 (1796692695000)</option>
-            <option value="auto">시간대가 붙은 시각 (ISO, RFC 2822)</option>
-          </select>
-        </label>
-        <label class="field"><span>단위 경로 (응답에 단위가 있으면)</span><input id="f-unit" placeholder="예: current_units.pm2_5"></label>
-        <label class="field"><span>단위 글자 (응답에 단위가 없으면)</span><input id="f-unitText" placeholder="예: KRW / 1 USD"></label>
-        <label class="field"><span>시간대 경로 (선택)</span><input id="f-tz" placeholder="예: timezone"></label>
-        <label class="field"><span>소수 자릿수</span><input id="f-decimals" type="number" min="0" max="6" value="2"></label>
-        <label class="field"><span>자동 조회 간격 (분)</span><input id="f-refresh" type="number" min="5" max="1440" value="30"></label>
-      </div>
-      <p id="editorProblems" class="problems" role="alert"></p>
-      <div id="editorPreview" class="preview"></div>
-      <div class="editor-actions">
-        <button class="btn" type="button" id="testDraft">테스트 조회</button>
-        <button class="btn" type="button" id="copyDraft">등록부용 JSON 복사</button>
-        <span class="spacer"></span>
-        <button class="btn danger" type="button" id="deleteDs" hidden>이 데이터셋 삭제</button>
-        <button class="btn" type="button" id="cancelEdit">닫기</button>
-        <button class="btn primary" type="button" id="saveDraft">이 브라우저에 저장</button>
-      </div>
-    </form>
-  </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
 

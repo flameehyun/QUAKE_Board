@@ -1,6 +1,6 @@
-# 데이터 관측 보드
+# 지진 관측 보드
 
-공개 데이터셋을 **정리**(등록부) · **저장**(하루 1건 일별 기록) · **관측**(fresh / stale / error 상태와 로그) · **관리**(추가·수정·삭제)하는 대시보드입니다.
+**지난 24시간 전 세계 지진 수**(USGS, 규모 2.5 이상)를 매일 조회해 하루 1건씩 **저장**하고, 지역별·규모별로 **정리**하며, fresh / stale / error 상태와 로그로 **관측**하는 대시보드입니다.
 비밀키가 필요 없는 공개 JSON API만 다룹니다. 서버 없이 정적 파일만으로 동작합니다.
 
 ## 바로 보기
@@ -13,12 +13,12 @@
 ## 폴더 구조
 
 ```
-index.html                화면 (목록 · 현재 값 · 일별 기록 · 대조 · 실패 재현 · 로그 · 정의)
+index.html                화면 (현재 값 · 지역별·규모별 정리 · 일별 기록 · 대조 · 실패 재현 · 로그 · 정의)
 css/style.css             연하늘 공공 스타일
-js/core.js                호출 · 응답 검증 · 실패 유형 분류 · KST 날짜 키 · 전일 대비 (브라우저/Node 공용)
-js/store.js               이 브라우저 저장소 (추가한 데이터셋, 마지막 정상값, 브라우저 기록, 로그)
+js/core.js                호출 · 응답 검증 · 실패 유형 분류 · KST 날짜 키 · 전일 대비 · 지역별/규모별 정리 (브라우저/Node 공용)
+js/store.js               이 브라우저 저장소 (마지막 정상값, 브라우저 기록, 로그)
 js/app.js                 화면 동작
-datasets.json             공개 데이터셋 등록부
+datasets.json             데이터셋 정의 (어디서 어떤 필드를 읽는지)
 data/records.json         실제 일별 기록 (수집 스크립트만 수정)
 fixtures/failures.json    합성 실패 fixture 5종
 tests/                    자동 테스트 (브라우저: index.html, Node: run.js)
@@ -58,18 +58,19 @@ scripts/collect.js        실제 조회 → data/records.json 저장
 
 ## 실제 일별 기록 남기기 (서로 다른 KST 날짜 2건)
 
-1. 저장소 → Actions → **일별 기록 수집** → Run workflow → 데이터셋 ID 입력 (예: `usd-krw`)
-2. 첫째 날 1번, **KST 날짜가 바뀐 뒤** 다른 날 1번 실행합니다.
+1. 저장소 → Actions → **일별 기록 수집** → Run workflow → 데이터셋 ID 확인 (기본값 `quakes-24h`)
+2. 첫째 날 1번, **KST 날짜가 바뀐 뒤** 다른 날 1번 실행합니다. 지진 수는 "조회 시점 기준 지난 24시간" 값이라 두 날 모두 비슷한 시각에 실행하는 게 비교하기 좋아요.
 3. 워크플로가 테스트 → 실제 조회 → `data/records.json` 커밋까지 합니다. 같은 날 다시 실행해도 기록은 1건으로 유지됩니다.
 
 > 자동 예약은 넣지 않았습니다. 기록이 원하는 날짜에만 정확히 남게 하려는 것입니다.
 > 기록 파일을 손으로 만들거나 고치지 마세요.
 
-## 데이터셋 추가
+## 지역별 · 규모별 정리
 
-- 화면의 **+ 추가**: 이 브라우저에만 저장됩니다. "테스트 조회"로 값·단위·출처 시각을 먼저 확인하세요.
-- 공개 등록: "등록부용 JSON 복사" 결과를 `datasets.json`의 `datasets` 배열에 붙여 넣고 커밋합니다.
-- 주소에 `key`, `token`, `serviceKey` 같은 비밀값이 있으면 등록을 거부합니다.
+- 대표값(일별 기록 · 전일 대비 대상)은 `metadata.count` 하나입니다.
+- 같은 응답의 `features[].properties.place` 마지막 쉼표 뒤를 지역으로, `mag`를 규모 구간(2.5~3.9 / 4.0~4.9 / 5.0~5.9 / 6.0 이상)으로 셉니다. 지역명은 USGS 표기 그대로이고 `CA`, `MX`만 풀어 씁니다.
+- 지역별 합계가 `metadata.count`와 같은지 화면에서 바로 대조합니다.
+- 다른 데이터셋으로 바꾸려면 `datasets.json`의 정의만 바꾸면 됩니다 (주소에 `key`, `token`, `serviceKey` 같은 비밀값이 있으면 거부).
 
 ## 비밀값 검색 (제출 전)
 
@@ -82,11 +83,10 @@ git grep -n -i -E "api[_-]?key|servicekey|secret|token=|password" $(git rev-list
 ## 짧은 확인 방법 (제출용 초안: 주소를 채워서 사용)
 
 1. 어디로: `https://<계정>.github.io/<저장소>/`
-2. 무엇을: 왼쪽에서 데이터셋 선택 → "실패 재현" 탭에서 실패 버튼 하나 클릭 → "실제 소스로 다시 시도" 클릭
+2. 무엇을: "실패 재현" 탭에서 실패 버튼 하나 클릭 → "실제 소스로 다시 시도" 클릭
 3. 통과 시: 값·단위·출처·출처 시각·조회 시각·기준 시간대와 `status: fresh`, 일별 기록 2건과 전일 대비 재계산 "일치"가 보임
 4. 실패 시: 빨간 배너에 실패 유형·`error_code`·다음 조치, 마지막 정상값에 "오래된 값 (stale)" 표시
 
 ## 출처 표기
 
-- Air quality / Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), Copernicus Atmosphere Monitoring Service
-- Rates By [Exchange Rate API](https://www.exchangerate-api.com)
+- Earthquake data: [U.S. Geological Survey](https://earthquake.usgs.gov/earthquakes/feed/) (public domain)

@@ -300,9 +300,52 @@
     });
   }
 
+  // ---------- 지진 응답(USGS GeoJSON) 정리: 지역별 · 규모별 · 최대 규모 ----------
+  // 화면의 대표값(metadata.count)과 같은 응답의 features 목록에서 계산합니다.
+  const REGION_ALIAS = { CA: 'California', NV: 'Nevada', MX: 'Mexico', 'B.C.': 'Mexico' };
+  const MAG_BANDS = [
+    { label: '2.5 ~ 3.9', min: -Infinity, max: 4 },
+    { label: '4.0 ~ 4.9', min: 4, max: 5 },
+    { label: '5.0 ~ 5.9', min: 5, max: 6 },
+    { label: '6.0 이상', min: 6, max: Infinity },
+  ];
+
+  // "12 km NNE of Pāhala, Hawaii" → "Hawaii", "Kermadec Islands region" → 그대로
+  function regionOf(place) {
+    if (typeof place !== 'string' || !place.trim()) return '위치 미상';
+    const parts = place.split(',').map((s) => s.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    return REGION_ALIAS[last] || last;
+  }
+
+  function quakeBreakdown(raw) {
+    const feats = raw && Array.isArray(raw.features) ? raw.features : null;
+    if (!feats) return null;
+    const regionMap = new Map();
+    const bands = MAG_BANDS.map((b) => ({ label: b.label, count: 0 }));
+    let strongest = null;
+    for (const f of feats) {
+      const p = (f && f.properties) || {};
+      const region = regionOf(p.place);
+      regionMap.set(region, (regionMap.get(region) || 0) + 1);
+      const mag = typeof p.mag === 'number' ? p.mag : null;
+      if (mag !== null) {
+        const i = MAG_BANDS.findIndex((b) => mag >= b.min && mag < b.max);
+        bands[i].count += 1;
+        if (!strongest || mag > strongest.mag) {
+          strongest = { mag, place: p.place || '위치 미상', time: typeof p.time === 'number' ? kstStamp(new Date(p.time)) : null };
+        }
+      }
+    }
+    const regions = [...regionMap].map(([name, count]) => ({ name, count }))
+      .sort((a, b) => (a.name === '위치 미상') - (b.name === '위치 미상') || b.count - a.count || a.name.localeCompare(b.name));
+    const count = raw.metadata ? raw.metadata.count : null;
+    return { total: feats.length, count, matches: feats.length === count, regions, bands, strongest };
+  }
+
   return {
     TIMEZONE, TIMEZONE_LABEL, TIMEOUT_MS, ERRORS, SourceError,
     kstDateKey, kstStamp, roundTo, getPath, validateDataset, normalize, fetchDataset,
-    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport,
+    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport, regionOf, quakeBreakdown,
   };
 });

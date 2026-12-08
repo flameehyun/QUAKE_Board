@@ -8,7 +8,7 @@ on:
       dataset:
         description: '수집할 데이터셋 ID (datasets.json의 id, 또는 all)'
         required: true
-        default: 'usd-krw'
+        default: 'quakes-24h'
 
 permissions:
   contents: write

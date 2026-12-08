@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>데이터 관측 보드 화면 목업</title>
-<meta name="claude:search" content="데이터 관측 보드의 화면 목업입니다. 정상 상태, 실패 후 오래된 값 표시, 원본·저장·화면 대조, 데이터셋 추가, 휴대폰 화면 다섯 장면을 브라우저 창 모양으로 그리고 각 영역에 설명을 붙였습니다. 연하늘 공공기관 스타일의 와이어프레임입니다.">
+<title>지진 관측 보드 화면 목업</title>
+<meta name="claude:search" content="지난 24시간 전 세계 지진 수를 보여주는 지진 관측 보드의 화면 목업입니다. 정상 상태, 지역별·규모별 정리, 실패 후 오래된 값 표시, 원본·저장·화면 대조, 휴대폰 화면 다섯 장면을 브라우저 창 모양으로 그리고 각 영역에 설명을 붙였습니다. 연하늘 공공기관 스타일의 와이어프레임입니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE: 설계 검토용 화면 시안, 차분하고 정확하게
    IDEA: 브라우저 창 안에 실제 앱 화면을 그린 시안집, 옆에 번호 붙은 주석
    PICTURE: 각 장면의 창 자체
-   COLOUR/TYPE: 연하늘 바탕 + 공공 블루, 상태색(초록·주황·빨강) · IBM Plex Sans KR + Noto Sans KR + 숫자는 Plex Mono
+   COLOUR/TYPE: 연하늘 바탕 + 공공 블루, 지진 포인트 흑갈색, 상태색(초록·주황·빨강) · IBM Plex Sans KR + Noto Sans KR + 숫자는 Plex Mono
    LAYOUT: 장면마다 창(왼쪽 넓게) + 주석(오른쪽), 900px 아래 위아래로 */
 :root{color-scheme:light;
   --bg:light-dark(#e6f2fb,#0d1b28);--paper:light-dark(#fff,#132638);--panel:light-dark(#f3f8fd,#0f2132);--ink:light-dark(#16324a,#dbe8f4);--soft:light-dark(#52687c,#9db3c7);
@@ -99,93 +99,153 @@ code{font-family:var(--mono);font-size:11.5px}
 .phone .hero{grid-template-columns:minmax(0,1fr)}
 @media(max-width:900px){.scene{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.app-body{grid-template-columns:minmax(0,1fr)}.side{display:none}.meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:minmax(0,1fr)}}
+/* 지진 포인트 흑갈색 (상태색과 겹치지 않게) */
+:root{--earth:#4a3226;--earth-soft:#f3ece6}
+.earth .det-h .k,.earth .det-h h3{color:var(--earth)}
+.earth .hero{border-left:5px solid var(--earth);background:linear-gradient(90deg,var(--earth-soft),var(--paper) 40%)}
+.earth .big:not(.stale){color:var(--earth)}
+.earth .tabs .on{color:var(--earth);border-bottom-color:var(--earth)}
+.app-body.one{grid-template-columns:minmax(0,1fr)}
+.bd{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px 18px}
+.bd h5{margin:0 0 5px;font-size:12px}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.bars li{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.6em;gap:7px;align-items:center;font-size:11.5px}
+.bars i{display:block;height:7px;border-radius:4px;background:var(--mute-bg);overflow:hidden}
+.bars i::before{content:"";display:block;height:100%;width:var(--w);background:var(--bar,var(--earth));border-radius:4px}
+.bars .rest i::before{opacity:.45}
+.bars b{font:500 11.5px var(--mono);text-align:right}
+.stale-bd{--bar:var(--warn)}
+.maxq{margin-top:8px;background:var(--earth-soft);border-radius:6px;padding:6px 9px;display:grid;font-size:11.5px}
+.maxq b{font:20px var(--mono);color:var(--earth)}
+.bdchk{margin:8px 0 0;font-size:11.5px}
+@media(max-width:640px){.bd{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<div class="top">데이터 관측 보드 · 화면 목업 v0.2</div>
+<div class="top">지진 관측 보드 · 화면 목업 v0.3</div>
 <header class="page">
   <h1>화면 목업</h1>
-  <p class="lede">실제로 구현한 화면을 상태별로 정리한 시안입니다. 왼쪽은 데이터셋 목록, 오른쪽은 고른 데이터셋의 관측 상세입니다. 번호는 오른쪽 설명과 짝을 이룹니다.</p>
-  <nav class="jump" aria-label="장면 바로가기"><a href="#s1">정상</a><a href="#s2">실패 · 오래된 값</a><a href="#s3">원본·저장·화면 대조</a><a href="#s4">데이터셋 추가</a><a href="#s5">휴대폰</a></nav>
+  <p class="lede">지난 24시간 전 세계 지진 수(USGS) 하나만 보여주는 화면을 상태별로 정리한 시안입니다. 바탕은 연하늘, 지진 주제 포인트는 흑갈색이고, 빨강·주황·초록은 상태 표시에만 씁니다. 번호는 오른쪽 설명과 짝을 이룹니다.</p>
+  <nav class="jump" aria-label="장면 바로가기"><a href="#s1">정상</a><a href="#s2">지역별·규모별 정리</a><a href="#s3">실패 · 오래된 값</a><a href="#s4">원본·저장·화면 대조</a><a href="#s5">휴대폰</a></nav>
 </header>
 
 <!-- 1. 정상 -->
 <section class="scene" id="s1">
   <h2>1. 정상: 값과 근거, 일별 기록</h2>
-  <p class="why">처음 열었을 때 보이는 화면입니다. 값 하나에 출처와 시각 정보가 모두 붙고, 아래에서 날짜별 기록과 전일 대비 계산을 바로 확인합니다.</p>
-  <p class="sample">화면 속 숫자와 날짜는 예시입니다.</p>
+  <p class="why">처음 열었을 때 보이는 화면입니다. 지진 수 하나에 출처와 시각 정보가 모두 붙고, 아래에서 날짜별 기록과 전일 대비 계산을 바로 확인합니다.</p>
+  <p class="sample">화면 속 숫자와 날짜는 예시입니다. 실제 기록은 수집 스크립트가 남깁니다.</p>
   <div class="win">
     <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr">https://(계정).github.io/(저장소)/</span></div>
-    <div class="app">
-      <div class="app-top">공개 데이터셋을 정리 · 저장 · 관측 · 관리하는 대시보드 · 기준 시간대 Asia/Seoul (UTC+9)</div>
-      <div class="app-head"><b>데이터 관측 보드</b><span>대시보드 · 자동 테스트</span></div>
-      <div class="app-body">
-        <div class="side mark" data-n="1">
-          <div class="side-h">데이터셋 <span class="b">+ 추가</span></div>
-          <div class="item"><span class="r"><b>서울 초미세먼지</b><span class="chip c-ok">fresh</span></span><span class="v">3.8 <small>μg/m³</small></span></div>
-          <div class="item"><span class="r"><b>서울 기온</b><span class="chip c-ok">fresh</span></span><span class="v">7.8 <small>°C</small></span></div>
-          <div class="item on"><span class="r"><b>원/달러 환율</b><span class="chip c-ok">fresh</span></span><span class="v">1320.10 <small>KRW</small></span></div>
-        </div>
+    <div class="app earth">
+      <div class="app-top">전 세계 지진 수를 매일 관측·기록하는 대시보드 · 기준 시간대 Asia/Seoul (UTC+9)</div>
+      <div class="app-head"><b>지진 관측 보드</b><span>대시보드 · 자동 테스트</span></div>
+      <div class="app-body one">
         <div class="det">
-          <div class="det-h"><div><span class="k">환율 · 공개 등록부</span><h3>원/달러 환율</h3></div><div class="btns"><span class="b p">지금 조회</span><span class="b">복제해서 수정</span></div></div>
-          <div class="ban ok mark" data-n="2"><b>정상 <code>status: fresh</code> <code>error_code: none</code></b><p>2026-12-09 09:12:40 KST에 ExchangeRate-API에서 받은 값이에요.</p></div>
-          <div class="hero mark" data-n="3">
-            <div><div class="big">1320.10<small>KRW / 1 USD</small></div><span class="chip c-ok">최신 (fresh)</span></div>
+          <div class="det-h"><div><span class="k">지진</span><h3>지난 24시간 전 세계 지진 수</h3></div><div class="btns"><span class="b p">지금 조회</span></div></div>
+          <div class="ban ok mark" data-n="1"><b>정상 <code>status: fresh</code> <code>error_code: none</code></b><p>2026-12-09 10:40:05 KST에 미국 지질조사국 (USGS) 지진 관측망에서 받은 값이에요.</p></div>
+          <div class="hero mark" data-n="2">
+            <div><div class="big">47<small>건</small></div><span class="chip c-ok">최신 (fresh)</span></div>
             <dl class="meta">
-              <div><dt>출처</dt><dd>ExchangeRate-API<br><code>open.er-api.com/v6/latest/USD</code></dd></div>
-              <div><dt>출처 시각</dt><dd>2026-12-09 09:02:31 KST<br><small>원본 1796774551 (유닉스 초)</small></dd></div>
-              <div><dt>조회 시각</dt><dd>2026-12-09 09:12:40 KST</dd></div>
-              <div><dt>대상</dt><dd>1 USD 기준</dd></div>
+              <div><dt>출처</dt><dd>미국 지질조사국 (USGS)<br><code>earthquake.usgs.gov/…/2.5_day.geojson</code></dd></div>
+              <div><dt>출처 시각</dt><dd>2026-12-09 10:39:11 KST<br><small>원본 1796780351000 (유닉스 밀리초)</small></dd></div>
+              <div><dt>조회 시각</dt><dd>2026-12-09 10:40:05 KST</dd></div>
+              <div><dt>대상</dt><dd>전 세계 · 규모 2.5 이상 · 지난 24시간</dd></div>
               <div><dt>기준 시간대</dt><dd>Asia/Seoul (UTC+9, KST)</dd></div>
               <div><dt>상태</dt><dd><span class="chip c-ok">fresh</span> <code>none</code></dd></div>
             </dl>
           </div>
           <div class="tabs"><span class="on">일별 기록</span><span>원본·저장·화면 대조</span><span>실패 재현</span><span>관측 로그</span><span>데이터셋 정의</span></div>
-          <div class="pan mark" data-n="4">
+          <div class="pan mark" data-n="3">
             <b>공개 기록</b> <small>기록 2건 · 서로 다른 KST 날짜 2개</small>
             <table><thead><tr><th>날짜 (KST)</th><th>값</th><th>단위</th><th>출처 시각</th><th>실행</th><th>전일 대비</th><th>원본 대조</th></tr></thead>
-              <tbody><tr><td class="num">2026-12-09</td><td class="num">1320.10</td><td>KRW / 1 USD</td><td class="num">12-09 09:02</td><td class="num">1회</td><td class="num" style="color:var(--bad)">+2.46</td><td><span class="chip c-ok">원본 일치</span></td></tr>
-              <tr><td class="num">2026-12-08</td><td class="num">1317.64</td><td>KRW / 1 USD</td><td class="num">12-08 09:02</td><td class="num">2회</td><td>첫 기록</td><td><span class="chip c-ok">원본 일치</span></td></tr></tbody></table>
-            <div class="recalc"><b>전일 대비 다시 계산</b> · <code>2026-12-09 1320.10 − 2026-12-08 1317.64 = +2.46</code> <span class="chip c-ok">화면값과 일치</span></div>
+              <tbody><tr><td class="num">2026-12-09</td><td class="num">47</td><td>건</td><td class="num">12-09 10:39</td><td class="num">1회</td><td class="num" style="color:var(--blue)">-5</td><td><span class="chip c-ok">원본 일치</span></td></tr>
+              <tr><td class="num">2026-12-08</td><td class="num">52</td><td>건</td><td class="num">12-08 10:39</td><td class="num">2회</td><td>첫 기록</td><td><span class="chip c-ok">원본 일치</span></td></tr></tbody></table>
+            <div class="recalc"><b>전일 대비 다시 계산</b> · <code>2026-12-09 47 − 2026-12-08 52 = -5</code> <span class="chip c-ok">화면값과 일치</span></div>
           </div>
         </div>
       </div>
     </div>
   </div>
   <ol class="notes">
-    <li><span><b>데이터셋 목록 (정리)</b>등록된 데이터셋마다 현재 값, 단위, 상태 칩이 보여요. 누르면 오른쪽이 바뀌어요.</span></li>
     <li><span><b>상태 배너 (관측)</b>status와 error_code를 글자로 그대로 보여주고, 언제 어디서 받은 값인지 한 줄로 알려줘요.</span></li>
-    <li><span><b>현재 값 패널</b>값·단위·출처·출처 시각·조회 시각·기준 시간대를 한곳에 모아요. 출처 시각은 원본 값도 같이 보여줘요.</span></li>
+    <li><span><b>현재 값 패널</b>값·단위·출처·출처 시각·조회 시각·기준 시간대를 한곳에 모아요. 출처 시각은 유닉스 밀리초 원본도 같이 보여줘요. 흑갈색 띠가 지진 주제 표시예요.</span></li>
     <li><span><b>일별 기록 (저장)</b>KST 날짜마다 1건. 같은 날 두 번 받으면 "실행 2회"로만 늘어나요. 전일 대비 계산식을 화면에 그대로 써요.</span></li>
   </ol>
 </section>
 
-<!-- 2. 실패 -->
+<!-- 2. 지역별·규모별 -->
 <section class="scene" id="s2">
-  <h2>2. 실패: 이유와 다음 조치, 지워지지 않는 마지막 정상값</h2>
+  <h2>2. 지역별 · 규모별 정리</h2>
+  <p class="why">현재 값 패널 바로 아래에 있습니다. "47건"이 어디서, 얼마나 세게 일어났는지 같은 응답 안의 지진 목록으로 나눠 보여줍니다.</p>
+  <p class="sample">막대와 건수는 예시입니다.</p>
+  <div class="win">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr">https://(계정).github.io/(저장소)/</span></div>
+    <div class="app earth"><div style="padding:12px">
+      <div class="pan">
+        <b>지역별 · 규모별 정리</b> <small>조회 2026-12-09 10:40:05 KST 응답 기준</small>
+        <div class="bd" style="margin-top:8px">
+          <div class="mark" data-n="1">
+            <h5>지역별 <small>12개 지역 · USGS 표기 그대로</small></h5>
+            <ol class="bars">
+              <li><span>Alaska</span><i style="--w:100%"></i><b>15건</b></li>
+              <li><span>California</span><i style="--w:47%"></i><b>7건</b></li>
+              <li><span>Puerto Rico</span><i style="--w:27%"></i><b>4건</b></li>
+              <li><span>Japan</span><i style="--w:27%"></i><b>4건</b></li>
+              <li><span>Indonesia</span><i style="--w:20%"></i><b>3건</b></li>
+              <li><span>Chile</span><i style="--w:20%"></i><b>3건</b></li>
+              <li><span>Hawaii</span><i style="--w:13%"></i><b>2건</b></li>
+              <li><span>Tonga</span><i style="--w:13%"></i><b>2건</b></li>
+              <li class="rest"><span>그 밖의 4개 지역</span><i style="--w:47%"></i><b>7건</b></li>
+            </ol>
+          </div>
+          <div>
+            <div class="mark" data-n="2">
+              <h5>규모별</h5>
+              <ol class="bars">
+                <li><span>M 2.5 ~ 3.9</span><i style="--w:100%"></i><b>27건</b></li>
+                <li><span>M 4.0 ~ 4.9</span><i style="--w:63%"></i><b>17건</b></li>
+                <li><span>M 5.0 ~ 5.9</span><i style="--w:11%"></i><b>3건</b></li>
+                <li><span>M 6.0 이상</span><i style="--w:0%"></i><b>0건</b></li>
+              </ol>
+            </div>
+            <div class="maxq mark" data-n="3"><small>가장 강한 지진</small><b>M 5.4</b><span>Kermadec Islands region</span><small>2026-12-09 03:12:40 KST</small></div>
+          </div>
+        </div>
+        <p class="bdchk mark" data-n="4">지역별 합계 <b>47건</b> · 대표값 <code>metadata.count</code> <b>47건</b> <span class="chip c-ok">일치</span></p>
+      </div>
+    </div></div>
+  </div>
+  <ol class="notes">
+    <li><span><b>지역별</b>각 지진의 위치 설명(place)에서 마지막 쉼표 뒤를 지역으로 묶어요. 많은 순 8곳과 나머지 합계를 보여줘요.</span></li>
+    <li><span><b>규모별</b>규모를 네 구간으로 나눠 세요. 대부분은 2.5~3.9의 작은 지진이에요.</span></li>
+    <li><span><b>가장 강한 지진</b>규모, 위치, 발생 시각(KST)을 따로 뽑아요.</span></li>
+    <li><span><b>합계 대조</b>지역별 합계가 대표값과 같은지 바로 보여줘서, 정리 결과와 큰 숫자가 서로 어긋나지 않음을 확인해요.</span></li>
+  </ol>
+</section>
+
+<!-- 3. 실패 -->
+<section class="scene" id="s3">
+  <h2>3. 실패: 이유와 다음 조치, 지워지지 않는 마지막 정상값</h2>
   <p class="why">"실패 재현" 탭에서 호출 제한 fixture를 재생한 직후입니다. 실패 다섯 유형 모두 같은 자리에 유형별 설명이 나옵니다.</p>
   <div class="win">
     <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr">https://(계정).github.io/(저장소)/</span></div>
-    <div class="app"><div class="app-body">
-      <div class="side">
-        <div class="side-h">데이터셋 <span class="b">+ 추가</span></div>
-        <div class="item"><span class="r"><b>서울 초미세먼지</b><span class="chip c-ok">fresh</span></span><span class="v">3.8 <small>μg/m³</small></span></div>
-        <div class="item on"><span class="r"><b>원/달러 환율</b><span class="chip c-st">stale</span></span><span class="v">1320.10 <small>KRW</small></span><small>환율 · RATE_LIMITED</small></div>
-      </div>
+    <div class="app earth"><div class="app-body one">
       <div class="det">
-        <div class="det-h"><div><span class="k">환율 · 공개 등록부</span><h3>원/달러 환율</h3></div></div>
+        <div class="det-h"><div><span class="k">지진</span><h3>지난 24시간 전 세계 지진 수</h3></div></div>
         <div class="ban err mark" data-n="1">
           <span class="synth">합성 fixture 재생: 호출 제한</span>
           <b>실패 · 호출 제한 <code>error_code: RATE_LIMITED</code> <code>status: stale</code></b>
           <p><b>무슨 일인가요?</b> 호출 한도를 넘었어요 (HTTP 429, 60초 뒤 재시도 가능).</p>
           <p><b>다음 조치</b> 안내된 시간이 지난 뒤 다시 시도하세요.</p>
-          <p>화면의 값은 마지막 정상값(조회 2026-12-09 09:12:40 KST)이며 오래된 값(stale)이에요.</p>
+          <p>화면의 값은 마지막 정상값(조회 2026-12-09 10:40:05 KST)이며 오래된 값(stale)이에요.</p>
           <span class="b p mark" data-n="3" style="justify-self:start">실제 소스로 다시 시도</span>
         </div>
         <div class="hero mark" data-n="2">
-          <div><div class="big stale">1320.10<small>KRW / 1 USD</small></div><span class="chip c-st">오래된 값 (stale) · 마지막 정상값</span></div>
-          <dl class="meta"><div><dt>출처 시각</dt><dd>2026-12-09 09:02:31 KST</dd></div><div><dt>조회 시각</dt><dd>2026-12-09 09:12:40 KST<br><small>마지막 시도 09:20:05 (실패)</small></dd></div><div><dt>상태</dt><dd><span class="chip c-st">stale</span> <code>RATE_LIMITED</code></dd></div></dl>
+          <div><div class="big stale">47<small>건</small></div><span class="chip c-st">오래된 값 (stale) · 마지막 정상값</span></div>
+          <dl class="meta"><div><dt>출처 시각</dt><dd>2026-12-09 10:39:11 KST</dd></div><div><dt>조회 시각</dt><dd>2026-12-09 10:40:05 KST<br><small>마지막 시도 10:52:18 (실패)</small></dd></div><div><dt>상태</dt><dd><span class="chip c-st">stale</span> <code>RATE_LIMITED</code></dd></div></dl>
         </div>
+        <div class="pan stale-bd"><b>지역별 · 규모별 정리</b> <small>조회 10:40:05 응답 기준 · 오래된 값 (stale)</small>
+          <ol class="bars" style="margin-top:6px"><li><span>Alaska</span><i style="--w:100%"></i><b>15건</b></li><li><span>California</span><i style="--w:47%"></i><b>7건</b></li></ol></div>
         <div class="tabs"><span>일별 기록</span><span>원본·저장·화면 대조</span><span class="on">실패 재현</span><span>관측 로그</span><span>데이터셋 정의</span></div>
         <div class="pan mark" data-n="4">
           <table><thead><tr><th>fixture</th><th>error_code</th><th>설명</th></tr></thead><tbody>
@@ -201,27 +261,27 @@ code{font-family:var(--mono);font-size:11.5px}
   </div>
   <ol class="notes">
     <li><span><b>유형별 안내</b>"무슨 일인가요?"와 "다음 조치"를 나눠 써요. 합성 재생일 때는 보라색 띠로 실제 실패와 구분해요.</span></li>
-    <li><span><b>마지막 정상값 유지</b>값을 지우지 않고 주황색으로 바꾼 뒤 "오래된 값 (stale)" 칩을 붙여요. 목록의 칩도 stale로 바뀌어요.</span></li>
+    <li><span><b>마지막 정상값 유지</b>값을 지우지 않고 주황색으로 바꾼 뒤 "오래된 값 (stale)" 칩을 붙여요. 지역별 막대도 주황색으로 바뀌어요.</span></li>
     <li><span><b>다시 시도</b>실패 상태에서만 배너 안에 나타나요. 성공하면 fresh / none으로 돌아와요.</span></li>
     <li><span><b>실패 재현 버튼 다섯 개</b>실제 소스를 부르지 않고 합성 응답만 재생하며, 결과는 기록에 저장하지 않아요.</span></li>
   </ol>
 </section>
 
-<!-- 3. 대조 -->
-<section class="scene" id="s3">
-  <h2>3. 원본 · 저장 · 화면 대조</h2>
+<!-- 4. 대조 -->
+<section class="scene" id="s4">
+  <h2>4. 원본 · 저장 · 화면 대조</h2>
   <p class="why">정상 응답 한 건이 원본에서 저장값, 화면까지 바뀌지 않고 왔는지 한 표에서 확인합니다.</p>
   <div class="win">
     <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr">https://(계정).github.io/(저장소)/</span></div>
-    <div class="app"><div style="padding:12px;display:grid;gap:9px">
+    <div class="app earth"><div style="padding:12px;display:grid;gap:9px">
       <div class="tabs"><span>일별 기록</span><span class="on">원본·저장·화면 대조</span><span>실패 재현</span><span>관측 로그</span><span>데이터셋 정의</span></div>
       <div class="pan mark" data-n="1">
-        <small>대상: 조회 2026-12-09 09:12:40 KST의 정상 응답 (이 브라우저 저장값)</small>
+        <small>대상: 조회 2026-12-09 10:40:05 KST의 정상 응답 (이 브라우저 저장값)</small>
         <table><thead><tr><th>항목</th><th>원본 응답</th><th>저장값</th><th>화면 표시값</th><th>대조</th></tr></thead><tbody>
-          <tr><td>값</td><td><code>rates.KRW = 1320.104</code></td><td><code>1320.1</code></td><td><code>1320.10</code></td><td><span class="chip c-ok">일치</span></td></tr>
-          <tr><td>단위</td><td>(응답에 없음 · 정의의 단위 글자)</td><td><code>KRW / 1 USD</code></td><td><code>KRW / 1 USD</code></td><td><span class="chip c-ok">일치</span></td></tr>
-          <tr><td>출처 시각</td><td><code>time_last_update_unix = 1796774551</code></td><td><code>2026-12-09T09:02:31+09:00</code></td><td><code>2026-12-09 09:02:31 KST</code></td><td><span class="chip c-ok">일치</span></td></tr>
-          <tr><td>출처 URL</td><td>(요청 주소)</td><td><code>https://open.er-api.com/v6/latest/USD</code></td><td><code>https://open.er-api.com/v6/latest/USD</code></td><td><span class="chip c-ok">일치</span></td></tr>
+          <tr><td>값</td><td><code>metadata.count = 47</code></td><td><code>47</code></td><td><code>47</code></td><td><span class="chip c-ok">일치</span></td></tr>
+          <tr><td>단위</td><td>(응답에 없음 · 정의의 단위 글자)</td><td><code>건</code></td><td><code>건</code></td><td><span class="chip c-ok">일치</span></td></tr>
+          <tr><td>출처 시각</td><td><code>metadata.generated = 1796780351000</code></td><td><code>2026-12-09T10:39:11+09:00</code></td><td><code>2026-12-09 10:39:11 KST</code></td><td><span class="chip c-ok">일치</span></td></tr>
+          <tr><td>출처 URL</td><td>(요청 주소)</td><td><code>https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson</code></td><td><code>(같은 주소)</code></td><td><span class="chip c-ok">일치</span></td></tr>
         </tbody></table>
         <p style="margin:7px 0 0;color:var(--blue);font-size:12px" class="mark" data-n="2">▸ 원본 응답 전체 보기</p>
       </div>
@@ -229,64 +289,34 @@ code{font-family:var(--mono);font-size:11.5px}
   </div>
   <ol class="notes">
     <li><span><b>네 줄 대조</b>값·단위·출처 시각·출처 URL을 원본 경로, 저장값, 화면 글자로 나란히 놓고, 저장된 원본을 같은 규칙으로 다시 정규화해 일치 여부를 표시해요.</span></li>
-    <li><span><b>원본 전체</b>펼치면 받은 JSON을 그대로 보여줘요. 기록마다 원본이 함께 저장돼 있어요.</span></li>
-  </ol>
-</section>
-
-<!-- 4. 추가 -->
-<section class="scene" id="s4">
-  <h2>4. 데이터셋 추가 (관리)</h2>
-  <p class="why">새 공개 API를 등록하는 창입니다. 저장하기 전에 테스트 조회로 값을 확인하고, 비밀값이 든 주소는 막습니다.</p>
-  <div class="win">
-    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr">https://(계정).github.io/(저장소)/</span></div>
-    <div class="dlg-wrap"><div class="dlg">
-      <h4>데이터셋 추가</h4>
-      <div class="fgrid mark" data-n="1">
-        <label class="f"><span>ID</span><span>eur-krw</span></label><label class="f"><span>이름</span><span>원/유로 환율</span></label>
-        <label class="f w"><span>요청 주소 (https)</span><span>https://open.er-api.com/v6/latest/EUR</span></label>
-        <label class="f"><span>값 경로</span><span>rates.KRW</span></label><label class="f"><span>출처 시각 경로</span><span>time_last_update_unix</span></label>
-        <label class="f"><span>출처 시각 형식</span><span>유닉스 초</span></label><label class="f"><span>단위 글자</span><span>KRW / 1 EUR</span></label>
-      </div>
-      <p class="err-line mark" data-n="2">주소에 키·토큰 같은 비밀값이 있어요. 키가 필요 없는 공개 API만 등록하세요 <small>(키가 든 주소를 넣었을 때)</small></p>
-      <div class="prev mark" data-n="3"><span class="chip c-ok">성공</span> 값 <b>1426.31</b> KRW / 1 EUR · 출처 시각 2026-12-07 09:02:31 KST · 275ms</div>
-      <div class="acts"><span class="b">테스트 조회</span><span class="b mark" data-n="4">등록부용 JSON 복사</span><span class="sp"></span><span class="b">닫기</span><span class="b p">이 브라우저에 저장</span></div>
-    </div></div>
-  </div>
-  <ol class="notes">
-    <li><span><b>필드 경로 정의</b>어디서 값·시각·단위를 읽을지만 적으면, 호출·검증·저장·실패 처리는 기존 데이터셋과 똑같이 적용돼요.</span></li>
-    <li><span><b>비밀값 차단</b>key, token, serviceKey 같은 값이 주소에 있으면 저장을 거부해요.</span></li>
-    <li><span><b>테스트 조회</b>저장 전에 실제로 한 번 불러 값·단위·출처 시각과 원본 응답을 미리 보여줘요.</span></li>
-    <li><span><b>공개 등록</b>브라우저 저장은 나만 보여요. 공개하려면 복사한 JSON을 datasets.json에 붙여 넣어요.</span></li>
+    <li><span><b>원본 전체</b>펼치면 받은 GeoJSON을 그대로 보여줘요. 기록마다 원본이 함께 저장돼 있어서 지역별 정리도 같은 원본으로 다시 계산돼요.</span></li>
   </ol>
 </section>
 
 <!-- 5. 휴대폰 -->
 <section class="scene" id="s5">
   <h2>5. 휴대폰</h2>
-  <p class="why">900px보다 좁으면 목록이 위, 상세가 아래로 쌓이고 가로 스크롤이 생기지 않습니다.</p>
+  <p class="why">좁은 화면에서도 1단 그대로 쌓이고, 가로 스크롤은 표 안에서만 생깁니다.</p>
   <div class="phone">
-    <div class="app">
-      <div class="app-head"><b>데이터 관측 보드</b></div>
-      <div class="app-body">
-        <div class="side" style="display:grid">
-          <div class="side-h">데이터셋 <span class="b">+ 추가</span></div>
-          <div class="item on"><span class="r"><b>원/달러 환율</b><span class="chip c-ok">fresh</span></span><span class="v">1320.10 <small>KRW</small></span></div>
-          <div class="item"><span class="r"><b>서울 초미세먼지</b><span class="chip c-ok">fresh</span></span><span class="v">3.8 <small>μg/m³</small></span></div>
-        </div>
+    <div class="app earth">
+      <div class="app-head"><b>지진 관측 보드</b></div>
+      <div class="app-body one">
         <div class="det">
-          <div class="det-h"><div><span class="k">환율</span><h3>원/달러 환율</h3></div></div>
+          <div class="det-h"><div><span class="k">지진</span><h3>지난 24시간 전 세계 지진 수</h3></div></div>
           <div class="ban ok"><b>정상 <code>fresh</code> <code>none</code></b></div>
-          <div class="hero"><div class="big">1320.10<small>KRW / 1 USD</small></div>
-            <dl class="meta"><div><dt>출처 시각</dt><dd>12-09 09:02:31 KST</dd></div><div><dt>조회 시각</dt><dd>12-09 09:12:40 KST</dd></div><div><dt>기준 시간대</dt><dd>Asia/Seoul</dd></div><div><dt>출처</dt><dd>ExchangeRate-API</dd></div></dl></div>
+          <div class="hero"><div class="big">47<small>건</small></div>
+            <dl class="meta"><div><dt>출처 시각</dt><dd>12-09 10:39:11 KST</dd></div><div><dt>조회 시각</dt><dd>12-09 10:40:05 KST</dd></div><div><dt>기준 시간대</dt><dd>Asia/Seoul</dd></div><div><dt>출처</dt><dd>USGS</dd></div></dl></div>
+          <div class="pan"><b>지역별</b><ol class="bars" style="margin-top:5px"><li><span>Alaska</span><i style="--w:100%"></i><b>15건</b></li><li><span>California</span><i style="--w:47%"></i><b>7건</b></li><li><span>Puerto Rico</span><i style="--w:27%"></i><b>4건</b></li></ol></div>
           <div class="tabs"><span class="on">일별 기록</span><span>대조</span><span>실패 재현</span></div>
         </div>
       </div>
     </div>
   </div>
   <ol class="notes">
-    <li><span><b>목록이 위로</b>데이터셋 카드가 상세 위로 올라가요.</span></li>
-    <li><span><b>값 먼저</b>배너 다음에 바로 큰 값과 시각 정보가 나와요. 표는 표 안에서만 옆으로 밀려요.</span></li>
+    <li><span><b>값 먼저</b>배너 다음에 바로 큰 값과 시각 정보가 나와요.</span></li>
+    <li><span><b>정리는 그 아래</b>지역별·규모별 막대가 한 줄씩 쌓여요. 표는 표 안에서만 옆으로 밀려요.</span></li>
   </ol>
 </section>
+<footer style="text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px">Earthquake data: U.S. Geological Survey (public domain) · 목업 속 숫자는 예시입니다.</footer>
 </body>
 </html>

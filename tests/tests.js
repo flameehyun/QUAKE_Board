@@ -128,6 +128,21 @@
       return '476 km/s · 49건 · null → NO_DATA';
     });
 
+    // --- 지역별 · 규모별 정리 (합성 GeoJSON) ---
+    await test('quake-breakdown', '지진 응답의 지역별·규모별 정리 합계가 대표값(metadata.count)과 같음', async () => {
+      const q = (place, mag) => ({ properties: { place, mag, time: 946684800000 } });
+      const raw = { metadata: { count: 5, generated: 946684800000 }, features: [
+        q('10 km N of Town A, Alaska', 2.7), q('5 km W of Town B, Alaska', 4.2),
+        q('3 km S of Town C, CA', 3.1), q('Synthetic Islands region', 6.3), q(null, 5.0),
+      ] };
+      const bd = Core.quakeBreakdown(raw);
+      eq(bd.regions, [{ name: 'Alaska', count: 2 }, { name: 'California', count: 1 }, { name: 'Synthetic Islands region', count: 1 }, { name: '위치 미상', count: 1 }], '지역별');
+      eq(bd.bands.map((b) => b.count), [2, 1, 1, 1], '규모별');
+      eq([bd.total, bd.matches, bd.strongest.mag, bd.strongest.time], [5, true, 6.3, '2000-01-01T09:00:00+09:00'], '합계·최대');
+      eq(Core.quakeBreakdown({ metadata: { count: 6 }, features: raw.features }).matches, false, '개수 불일치 감지');
+      return '지역 4곳 · 규모 2/1/1/1 · 합계 5 = count 5';
+    });
+
     // --- 비밀값 차단 ---
     await test('no-secret-url', '주소에 키·토큰이 있는 데이터셋은 등록 거부', async () => {
       const bad = { ...DS, url: 'https://example.com/api?serviceKey=abc' };
