@@ -52,6 +52,23 @@
         <div class="tile"><p class="tile-label">규모 4.0 이상</p><p class="tile-num" id="tileM4">–</p><p class="tile-sub" id="tileM4Sub"></p></div>
       </section>
 
+      <!-- 지진 위치 지구본 -->
+      <section class="globe-card" aria-labelledby="globe-title">
+        <div class="globe-wrap"><svg id="globe" role="img" aria-label="지진 위치 지구본"></svg></div>
+        <div class="globe-side">
+          <h3 class="panel-title" id="globe-title">지금 지구 어디서</h3>
+          <p class="muted small">지난 24시간 동안 일어난 규모 2.5 이상 지진의 실제 위치예요. 점에 마우스를 올리면 규모·지역·시각이 보여요.</p>
+          <ul class="globe-legend">
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="2.5"/></svg>M 2.5</li>
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="5"/></svg>M 4.0</li>
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="9"/></svg>M 6.0</li>
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="4"/><circle class="ring" cx="13" cy="13" r="10"/></svg>최근 3시간</li>
+          </ul>
+          <p class="muted small">지구본은 천천히 돌아가요. 끌어서 돌려 볼 수도 있어요.</p>
+          <p class="muted small" id="globeNote"></p>
+        </div>
+      </section>
+
       <!-- 값의 근거 -->
       <section class="evidence" aria-labelledby="ev-title">
         <h3 id="ev-title" class="evidence-title">값의 근거</h3>
@@ -115,8 +132,11 @@
 
   <div id="toast" class="toast" role="status" hidden></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
   <script src="js/core.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/globe.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
