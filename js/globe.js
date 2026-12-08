@@ -5,13 +5,13 @@
   const svgEl = document.getElementById('globe');
   const noteEl = document.getElementById('globeNote');
   const note = (t) => { if (noteEl) noteEl.textContent = t; };
-  window.Globe = { update() {} };
+  window.Globe = { update() {}, setZone() {} };
   if (!svgEl) return;
   if (typeof d3 === 'undefined') { note('지도 라이브러리를 불러오지 못해 지구본을 표시하지 않아요. 나머지 화면은 그대로 동작해요.'); return; }
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const W = 420, H = 420, RECENT_MS = 3 * 3600e3;
-  const S = { quakes: [], land: null, rot: [150, -30], drag: false, hover: null };
+  const S = { quakes: [], land: null, rot: [150, -30], drag: false, hover: null, zone: 'all', target: null };
   const tip = document.createElement('div');
   tip.className = 'globe-tip';
   tip.hidden = true;
@@ -53,7 +53,15 @@
   // 천천히 회전 (끄는 동안·움직임 줄이기 설정이면 멈춤)
   if (!reduce) {
     let last = 0;
-    d3.timer((t) => { if (!S.drag && !S.hover) S.rot[0] += (t - last) * 0.006; last = t; draw(); });
+    d3.timer((t) => {
+      const dt = t - last; last = t;
+      if (S.target) { // 선택한 지역 묶음 쪽으로 부드럽게 돌기
+        const dl = ((S.target[0] - S.rot[0] + 540) % 360) - 180, dp = S.target[1] - S.rot[1];
+        S.rot[0] += dl * 0.08; S.rot[1] += dp * 0.08;
+        if (Math.abs(dl) < 0.3 && Math.abs(dp) < 0.3) S.target = null;
+      } else if (!S.drag && !S.hover && S.zone === 'all') S.rot[0] += dt * 0.006;
+      draw();
+    });
   }
   svg.call(d3.drag()
     .on('start', () => { hideTip(); S.drag = true; svgEl.classList.add('dragging'); })
@@ -68,7 +76,7 @@
       const p = f.properties || {};
       const mag = typeof p.mag === 'number' ? p.mag : 2.5;
       return { id: f.id || i, coord: f.geometry.coordinates.slice(0, 2), mag, r: 2.2 + Math.max(0, mag - 2.5) * 2.2,
-        recent: typeof p.time === 'number' && now - p.time < RECENT_MS, phase: (i * 397) % 2000, text: label(p) };
+        recent: typeof p.time === 'number' && now - p.time < RECENT_MS, phase: (i * 397) % 2000, text: label(p), zone: window.Core ? Core.zoneOf(f.geometry.coordinates) : 'all' };
     }).sort((a, b) => a.mag - b.mag);
     svgEl.classList.toggle('is-stale', !!stale);
     svgEl.setAttribute('aria-label', `지난 24시간 지진 ${S.quakes.length}건의 위치를 표시한 지구본`);
@@ -112,4 +120,14 @@
     gq.selectAll('g.q').classed('active', false);
   }
   svg.on('click', hideTip);
+
+  // 지역 묶음 선택: 그 지역으로 돌리고 나머지 점은 흐리게. 전체로 돌아오면 다시 천천히 회전
+  window.Globe.setZone = function (zone, center) {
+    S.zone = zone;
+    gq.selectAll('g.q').classed('dim', (d) => zone !== 'all' && d.zone !== zone);
+    if (S.hover && zone !== 'all' && S.hover.zone !== zone) hideTip();
+    S.target = center ? [-center[0], -center[1]] : null;
+    if (reduce && S.target) { S.rot = S.target.slice(); S.target = null; }
+    draw();
+  };
 })();

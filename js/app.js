@@ -11,6 +11,7 @@
     view: {},            // 데이터셋별 화면 상태 { status, origin, loading, synthetic, lastCheck }
     selected: null,
     tab: 'records',
+    zone: 'all',         // 지역 묶음 선택
   };
 
   // ---------- 데이터셋 ----------
@@ -111,27 +112,48 @@
     const m4 = bd.bands.slice(1).reduce((s, b) => s + b.count, 0);
     tile('tileM4', `${m4}건`, `전체 ${bd.total}건 중 ${bd.total ? Math.round((m4 / bd.total) * 100) : 0}%`);
 
+    // 지역 묶음: 버튼(묶음별 건수) → 아래 막대와 지구본이 함께 바뀜. 요약 타일·대표값은 늘 전체
+    const feats = Array.isArray(lg.raw.features) ? lg.raw.features : [];
+    const zoneOfF = (f) => Core.zoneOf(f.geometry && f.geometry.coordinates);
+    const zc = {};
+    feats.forEach((f) => { const z = zoneOfF(f); zc[z] = (zc[z] || 0) + 1; });
+    $('zoneBar').innerHTML = Core.ZONES.map((z) => {
+      const n = z.id === 'all' ? feats.length : (zc[z.id] || 0);
+      return `<button type="button" class="zone-btn" data-zone="${z.id}" aria-pressed="${S.zone === z.id}">${esc(z.label)} <span class="n">${n}</span></button>`;
+    }).join('');
+    window.Globe.setZone(S.zone, (Core.ZONES.find((z) => z.id === S.zone) || {}).center, zoneOfF);
+    const zf = S.zone === 'all' ? feats : feats.filter((f) => zoneOfF(f) === S.zone);
+    const zb = S.zone === 'all' ? bd : Core.quakeBreakdown({ metadata: { count: zf.length }, features: zf });
+    const zLabel = (Core.ZONES.find((z) => z.id === S.zone) || {}).label;
+
     // 막대 (한 계열: 범례 없이 제목이 이름, 숫자는 글자색, 막대마다 마우스 설명)
     const rows = (items, max, total) => items.map((r) => `<li class="${r.cls || ''}" title="${esc(r.orig ? `${r.name} (USGS: ${r.orig})` : r.name)}: ${r.count}건 (${Math.round((r.count / total) * 100)}%)">
         <span class="bd-name">${esc(r.name)}</span>
         <span class="bd-bar" aria-hidden="true">${r.cls === 'bd-rest' ? '' : `<span style="width:${(r.count / max) * 100}%"></span>`}</span>
         <span class="bd-num">${r.count}</span></li>`).join('');
+    if (!zb.total) {
+      $('breakdown').innerHTML = `<p class="empty">지난 24시간 동안 ${esc(zLabel)}에서는 규모 2.5 이상 지진이 없었어요.</p>`;
+      return;
+    }
     const TOP = 7;
-    const rest = bd.regions.slice(TOP);
-    const regionItems = bd.regions.slice(0, TOP).map((r) => ({ name: ko(r.name), orig: r.name, count: r.count })).concat(rest.length ? [{ name: `그 밖의 ${rest.length}개 지역`, count: rest.reduce((s, r) => s + r.count, 0), cls: 'bd-rest' }] : []);
-    const rmax = Math.max(1, ...bd.regions.map((r) => r.count));
-    const bmax = Math.max(1, ...bd.bands.map((b) => b.count));
+    const rest = zb.regions.slice(TOP);
+    const regionItems = zb.regions.slice(0, TOP).map((r) => ({ name: ko(r.name), orig: r.name, count: r.count })).concat(rest.length ? [{ name: `그 밖의 ${rest.length}개 지역`, count: rest.reduce((s, r) => s + r.count, 0), cls: 'bd-rest' }] : []);
+    const rmax = Math.max(1, ...zb.regions.map((r) => r.count));
+    const bmax = Math.max(1, ...zb.bands.map((b) => b.count));
+    const check = S.zone === 'all'
+      ? `지역별 합계 <b>${zb.total}건</b> = 대표값 <code>metadata.count</code> <b>${esc(zb.count)}건</b> ${zb.matches ? '<span class="chip fresh">일치</span>' : '<span class="chip error">불일치</span>'}`
+      : `<b>${esc(zLabel)} ${zb.total}건</b> · 전체 ${bd.total}건 중 ${Math.round((zb.total / bd.total) * 100)}%`;
     $('breakdown').innerHTML = `
       <div class="bd-grid">
         <div class="card">
-          <h4>지역별 <span class="muted small">${bd.regions.length}개 지역 · 단위 건</span></h4>
-          <ol class="bd-list">${rows(regionItems, rmax, bd.total)}</ol>
+          <h4>지역별 <span class="muted small">${S.zone === 'all' ? '' : `${esc(zLabel)} · `}${zb.regions.length}개 지역 · 단위 건</span></h4>
+          <ol class="bd-list">${rows(regionItems, rmax, zb.total)}</ol>
           <p class="muted small card-foot">지역은 USGS 위치 설명의 마지막 부분을 한글로 옮긴 거예요. 막대에 마우스를 올리면 원문이 보여요. 사전에 없는 지역은 원문 그대로 둬요.</p>
         </div>
         <div class="card">
-          <h4>규모별 <span class="muted small">단위 건</span></h4>
-          <ol class="bd-list">${rows(bd.bands.map((b) => ({ name: `M ${b.label}`, count: b.count })), bmax, bd.total)}</ol>
-          <p class="bd-check">지역별 합계 <b>${bd.total}건</b> = 대표값 <code>metadata.count</code> <b>${esc(bd.count)}건</b> ${bd.matches ? '<span class="chip fresh">일치</span>' : '<span class="chip error">불일치</span>'}</p>
+          <h4>규모별 <span class="muted small">${S.zone === 'all' ? '' : `${esc(zLabel)} · `}단위 건</span></h4>
+          <ol class="bd-list">${rows(zb.bands.map((b) => ({ name: `M ${b.label}`, count: b.count })), bmax, zb.total)}</ol>
+          <p class="bd-check">${check}</p>
         </div>
       </div>`;
   }
@@ -351,6 +373,12 @@
       const fx = S.fixtures.find((f) => f.id === b.dataset.fixture);
       check(S.selected, fx);
       $('banner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    $('zoneBar').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-zone]');
+      if (!b) return;
+      S.zone = b.dataset.zone;
+      renderBreakdown(viewOf(S.selected));
     });
     document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { S.tab = t.dataset.tab; renderTabs(); }));
   }

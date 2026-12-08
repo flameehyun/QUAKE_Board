@@ -143,6 +143,14 @@
       return '지역 4곳 · 규모 2/1/1/1 · 합계 5 = count 5';
     });
 
+    // --- 지역 묶음 (좌표) ---
+    await test('zone-of', '지진 좌표로 지역 묶음 분류 (도쿄·알래스카·인도·피지·칠레·튀르키예·남극)', async () => {
+      const pts = [[139.7, 35.7], [-150, 61], [77, 28], [178, -18], [-71, -33], [35, 39], [10, -70]];
+      const got = pts.map(Core.zoneOf);
+      eq(got, ['east-asia', 'americas', 'south-central-asia', 'oceania', 'americas', 'europe-africa', 'other'], '분류');
+      return got.join(' · ');
+    });
+
     // --- 지역명 한글 표기 ---
     await test('region-ko', '지역명 한글 표기: 사전·방향·부근 처리, 모르는 지역은 원문 유지(null)', async () => {
       const got = ['Alaska', 'south of the Fiji Islands', 'Tonga region', 'northern Mid-Atlantic Ridge', 'Synthetic Land'].map(Core.regionKo);

@@ -393,9 +393,32 @@
     return { total: feats.length, count, matches: feats.length === count, regions, bands, strongest };
   }
 
+  // ---------- 지역 묶음 (지진 좌표 [경도, 위도]로 나눔: 이름 표기가 달라도 정확) ----------
+  const ZONES = [
+    { id: 'all', label: '전체', center: null },
+    { id: 'east-asia', label: '동아시아', center: [135, 38] },
+    { id: 'south-central-asia', label: '남·중앙아시아', center: [75, 30] },
+    { id: 'oceania', label: '동남아·오세아니아', center: [150, -10] },
+    { id: 'americas', label: '아메리카', center: [-110, 30] },
+    { id: 'europe-africa', label: '유럽·중동·아프리카', center: [20, 30] },
+    { id: 'other', label: '남극·대양', center: [0, -60] },
+  ];
+  function zoneOf(coord) {
+    if (!Array.isArray(coord) || typeof coord[0] !== 'number' || typeof coord[1] !== 'number') return 'other';
+    const lon = ((coord[0] + 540) % 360) - 180, lat = coord[1];
+    if (lat < -60) return 'other';
+    if (lat > 45 && (lon >= 165 || lon <= -130)) return 'americas'; // 알래스카·알류샨
+    if (lon >= 100 && lon < 165 && lat >= 20) return 'east-asia';
+    if (lon >= 60 && lon < 100 && lat >= 5) return 'south-central-asia';
+    if ((lon >= 90 || lon <= -160) && lat < 20) return 'oceania';
+    if (lon > -170 && lon <= -30) return 'americas';
+    if (lon > -30 && lon < 60) return 'europe-africa';
+    return 'other';
+  }
+
   return {
     TIMEZONE, TIMEZONE_LABEL, TIMEOUT_MS, ERRORS, SourceError,
     kstDateKey, kstStamp, roundTo, getPath, validateDataset, normalize, fetchDataset,
-    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport, regionOf, regionKo, quakeBreakdown,
+    toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport, regionOf, regionKo, quakeBreakdown, ZONES, zoneOf,
   };
 });

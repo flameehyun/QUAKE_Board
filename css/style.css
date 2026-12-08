@@ -241,3 +241,13 @@ details.raw pre { background: #0f2236; color: #d8e8f7; padding: 12px; border-rad
 .evidence[open] .ev-more::before { content: "접기"; font-size: 12.5px; }
 .evidence[open] summary { margin-bottom: 10px; }
 .globe-tip[hidden] { display: none; }
+
+/* 지역 묶음 버튼 */
+.zone-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.zone-btn { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.zone-btn .n { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+.zone-btn:hover { border-color: var(--accent); }
+.zone-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.zone-btn[aria-pressed="true"] .n { color: rgba(255, 255, 255, .8); }
+.q.dim { opacity: .18; pointer-events: none; }
+.q.dim .q-pulse { display: none; }
