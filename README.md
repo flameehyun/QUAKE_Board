@@ -5,6 +5,7 @@
 
 ## 바로 보기
 
+- 배포 주소: https://flameehyun.github.io/QUAKE_Board/ (로그인 없이 열림)
 - 대시보드: `index.html`
 - 자동 테스트: `tests/index.html` (합성 데이터와 모의 시계만 사용)
 
@@ -67,6 +68,9 @@ scripts/collect.js        실제 조회 → data/records.json 저장
 
 ## 지역별 · 규모별 정리
 
+- **지구본**: 같은 응답의 좌표(`features[].geometry.coordinates`)로 점을 찍어요. 규모 = 점 크기, 최근 3시간 = 물결. 점에 마우스를 올리면 회전이 멈추고 규모·한글 지역·원문 위치·KST 시각이 보여요. 지도를 못 받으면 격자만, d3를 못 받으면 안내 문구만 보여요.
+- **지역 묶음**: 동아시아 · 남·중앙아시아 · 동남아·오세아니아 · 아메리카 · 유럽·중동·아프리카 · 남극·대양. 이름이 아니라 좌표로 나눠요. 누르면 막대와 지구본이 함께 바뀌고, 대표값·일별 기록은 늘 전체 값이에요.
+- **한글 지역명**: 알래스카, 피지 제도 남쪽, 통가 부근처럼 옮기고, 사전에 없는 지역은 원문 그대로 둬요.
 - 대표값(일별 기록 · 전일 대비 대상)은 `metadata.count` 하나입니다.
 - 같은 응답의 `features[].properties.place` 마지막 쉼표 뒤를 지역으로, `mag`를 규모 구간(2.5~3.9 / 4.0~4.9 / 5.0~5.9 / 6.0 이상)으로 셉니다. 지역명은 USGS 표기 그대로이고 `CA`, `MX`만 풀어 씁니다.
 - 지역별 합계가 `metadata.count`와 같은지 화면에서 바로 대조합니다.
@@ -82,7 +86,7 @@ git grep -n -i -E "api[_-]?key|servicekey|secret|token=|password" $(git rev-list
 
 ## 짧은 확인 방법 (제출용 초안: 주소를 채워서 사용)
 
-1. 어디로: `https://<계정>.github.io/<저장소>/`
+1. 어디로: https://flameehyun.github.io/QUAKE_Board/
 2. 무엇을: "실패 재현" 탭에서 실패 버튼 하나 클릭 → "실제 소스로 다시 시도" 클릭
 3. 통과 시: 값·단위·출처·출처 시각·조회 시각·기준 시간대와 `status: fresh`, 일별 기록 2건과 전일 대비 재계산 "일치"가 보임
 4. 실패 시: 빨간 배너에 실패 유형·`error_code`·다음 조치, 마지막 정상값에 "오래된 값 (stale)" 표시
@@ -90,3 +94,4 @@ git grep -n -i -E "api[_-]?key|servicekey|secret|token=|password" $(git rev-list
 ## 출처 표기
 
 - Earthquake data: [U.S. Geological Survey](https://earthquake.usgs.gov/earthquakes/feed/) (public domain)
+- 지도: [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth, public domain), [d3](https://d3js.org/) (ISC)

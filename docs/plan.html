@@ -64,12 +64,12 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="gov">개인 프로젝트 기획서 · v0.3 · 부트캠프 과제 T04 외부 데이터 모니터링 대시보드</div>
+<div class="gov">개인 프로젝트 기획서 · v0.4 · 부트캠프 과제 T04 외부 데이터 모니터링 대시보드</div>
 <header class="hero"><div class="in">
   <p class="kicker">기획서</p>
   <h1>지진 관측 보드</h1>
   <p class="lede"><b>지난 24시간 전 세계 지진 수</b>(미국 지질조사국 USGS, 규모 2.5 이상)를 매일 조회해 하루 1건씩 저장하고, 같은 응답으로 지역별·규모별 분포를 정리합니다. 데이터 소스가 늦거나 실패해도 마지막 정상값을 지키면서 지금 상태를 사실대로 보여줍니다.</p>
-  <div class="facts"><span>작성일 <b>2026-12-08</b></span><span>과제 시간 <b>6~7시간 · 실제 날짜 2일</b></span><span>추적 값 <b>전 세계 지진 수 (USGS)</b></span><span>구현 상태 <b>코드 완성 · 배포 전</b></span></div>
+  <div class="facts"><span>작성일 <b>2026-12-08</b></span><span>과제 시간 <b>6~7시간 · 실제 날짜 2일</b></span><span>추적 값 <b>전 세계 지진 수 (USGS)</b></span><span>구현 상태 <b>배포 완료 · 실제 기록 1/2일</b></span></div>
 </div></header>
 
 <div class="main">
@@ -138,15 +138,19 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
     <thead><tr><th>영역</th><th>기능</th><th>설명</th><th>상태</th></tr></thead>
     <tbody>
       <tr><td>설정</td><td>데이터셋 정의</td><td><code>datasets.json</code>에 요청 주소, 값·시각·단위 경로, 시각 형식, 소수 자릿수를 정의</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>관측</td><td>요약 타일</td><td>대표값(전일 대비 포함) 옆에 가장 강한 지진 · 가장 많이 일어난 지역 · 규모 4.0 이상 비율</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>관측</td><td>지진 위치 지구본</td><td>같은 응답의 좌표로 지난 24시간 지진을 점으로 표시 (규모 = 점 크기, 최근 3시간 = 물결). 천천히 회전, 끌어서 돌리기, 점에 마우스를 올리면 회전을 멈추고 설명 카드</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>정리</td><td>지역 묶음 보기</td><td>동아시아 · 남·중앙아시아 · 동남아·오세아니아 · 아메리카 · 유럽·중동·아프리카 · 남극·대양. 좌표로 나누고, 누르면 막대와 지구본이 함께 바뀜</td><td><span class="chip done">완료</span></td></tr>
+      <tr><td>정리</td><td>지역명 한글 표기</td><td>알래스카 · 피지 제도 남쪽 · 통가 부근 등. 원문은 마우스를 올리면 보이고, 사전에 없으면 원문 유지</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>정리</td><td>지역별 · 규모별 정리</td><td>같은 응답의 <code>features</code>에서 지역(place 마지막 부분)별 건수 상위 8곳과 나머지, 규모 4구간, 가장 강한 지진. 지역별 합계 = <code>metadata.count</code> 대조</td><td><span class="chip done">완료</span></td></tr>
-      <tr><td>저장</td><td>공개 일별 기록</td><td><code>data/records.json</code>에 원본 응답과 함께 하루 1건. GitHub Actions 수동 실행으로만 기록</td><td><span class="chip wait">배포 후</span></td></tr>
+      <tr><td>저장</td><td>공개 일별 기록</td><td><code>data/records.json</code>에 원본 응답과 함께 하루 1건. GitHub Actions 수동 실행으로만 기록</td><td><span class="chip done">1일차 기록 완료</span></td></tr>
       <tr><td>저장</td><td>브라우저 기록·마지막 정상값</td><td>조회 성공마다 이 브라우저에 하루 1건 저장, 마지막 정상값 보관</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>관측</td><td>현재 값 패널</td><td>값, 단위, 출처와 요청 URL, 출처 시각(원본 값 함께), 조회 시각, 기준 시간대, 상태</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>관측</td><td>상태 배너</td><td>fresh/stale, error_code, 무슨 일인지, 다음 조치, 다시 시도 버튼</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>관측</td><td>원본·저장·화면 대조</td><td>마지막 정상 응답의 원본 필드, 저장값, 화면 표시값을 나란히 놓고 일치 여부 표시</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>관측</td><td>실패 재현</td><td>합성 fixture 5종을 버튼으로 재생. 결과는 기록에 저장하지 않음</td><td><span class="chip done">완료</span></td></tr>
       <tr><td>관측</td><td>관측 로그</td><td>조회마다 시각, 실제/합성, 결과 코드, 걸린 시간을 기록</td><td><span class="chip done">완료</span></td></tr>
-      <tr><td>품질</td><td>자동 테스트</td><td>모의 시계·합성 데이터로 12개 항목 검사 (브라우저 페이지와 Node 둘 다)</td><td><span class="chip done">12/12 통과</span></td></tr>
+      <tr><td>품질</td><td>자동 테스트</td><td>모의 시계·합성 데이터로 14개 항목 검사 (브라우저 페이지와 Node 둘 다)</td><td><span class="chip done">14/14 통과</span></td></tr>
     </tbody></table></div>
 </section>
 
@@ -205,15 +209,15 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
 
 <section id="screens">
   <h2>화면 구성</h2>
-  <p>지진 수 하나만 보여주는 1단 화면입니다. 위에서부터 상태 배너 → 현재 값 패널 → 지역별·규모별 정리 → 탭 다섯 개(일별 기록 · 원본·저장·화면 대조 · 실패 재현 · 관측 로그 · 데이터셋 정의) 순서입니다.</p>
-  <p>색: 바탕은 연하늘 공공 스타일을 유지하고, 지진 주제 포인트로 흑갈색(<code>#4a3226</code>)을 제목·현재 값·막대에 씁니다. 빨강(오류)·주황(오래된 값)·초록(정상)은 상태 전용이라 포인트 색으로 쓰지 않습니다.</p>
+  <p>지진 수 하나만 보여주는 1단 화면입니다. 위에서부터 한 줄 상태 배너 → 요약 타일(대표값 · 가장 강한 지진 · 가장 많은 지역 · M4.0 이상) → 지진 위치 지구본 → 값의 근거(한 줄 요약, 누르면 펼침) → 지역 묶음 버튼과 지역별·규모별 막대 → 탭 다섯 개(일별 기록 · 원본·저장·화면 대조 · 실패 재현 · 관측 로그 · 데이터셋 정의) 순서입니다.</p>
+  <p>색: 바탕은 연하늘 공공 스타일을 유지하고, 지진 주제 포인트로 흑갈색(<code>#4a3226</code>)을 막대·점·띠에만 씁니다. 숫자와 글자는 기본 글자색입니다. 화면 폭에 따라 4칸 → 3칸 → 2칸으로 바뀌고, 휴대폰 폭에서도 가로로 넘치지 않습니다. 빨강(오류)·주황(오래된 값)·초록(정상)은 상태 전용이라 포인트 색으로 쓰지 않습니다.</p>
   <p>상태별 화면은 별도 목업 파일(정상 · 실패 · 일별 기록 · 지역별 정리 · 휴대폰)에 그려 두었습니다.</p>
 </section>
 
 <section id="criteria">
   <h2>통과 기준 대응</h2>
   <div class="scroll"><table class="stack"><thead><tr><th>기준</th><th>내용</th><th>어디서 확인</th><th>상태</th></tr></thead><tbody>
-    <tr><td>C01</td><td>로그인 없이 열림</td><td>GitHub Pages 공개 저장소</td><td><span class="chip wait">배포 후</span></td></tr>
+    <tr><td>C01</td><td>로그인 없이 열림</td><td>flameehyun.github.io/QUAKE_Board</td><td><span class="chip done">완료</span></td></tr>
     <tr><td>C03~C09</td><td>실제 값·단위·출처·출처 시각·조회 시각·시간대</td><td>현재 값 패널</td><td><span class="chip done">완료</span></td></tr>
     <tr><td>C10</td><td>원본·저장·화면 일치</td><td>대조 탭</td><td><span class="chip done">완료</span></td></tr>
     <tr><td>C11</td><td>비밀키 0건</td><td>키 없는 소스 + 키 주소 등록 거부 + 저장소 검색</td><td><span class="chip done">완료</span></td></tr>
@@ -221,7 +225,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
     <tr><td>C17~C18</td><td>마지막 정상값 유지 · stale 표시</td><td>실패 재현 후 현재 값 패널</td><td><span class="chip done">완료</span></td></tr>
     <tr><td>C19</td><td>재시도 · T04-RECOVER-D2 복구</td><td>다시 시도 버튼은 완료, 공식 자산 재생은 남음</td><td><span class="chip need">공식 자산 필요</span></td></tr>
     <tr><td>C20~C21</td><td>같은 날짜 1건 · 다음 날짜 새 기록</td><td>모의 시계 테스트</td><td><span class="chip done">완료</span></td></tr>
-    <tr><td>C22~C24</td><td>서로 다른 KST 날짜 실제 기록 2건 · 전일 대비 재계산</td><td>일별 기록 탭</td><td><span class="chip wait">배포 후 2일</span></td></tr>
+    <tr><td>C22~C24</td><td>서로 다른 KST 날짜 실제 기록 2건 · 전일 대비 재계산</td><td>일별 기록 탭</td><td><span class="chip wait">1/2일 (12-08 51건)</span></td></tr>
     <tr><td>C25~C26</td><td>개인정보 0건 · 실패는 합성 데이터만</td><td>fixture는 합성 데이터만, 커밋 작성자는 배포 때 GitHub 비공개 주소로 설정</td><td><span class="chip wait">배포 때 확인</span></td></tr>
     <tr><td>C27~C28</td><td>확인 방법 4줄 · AI와 나의 판단 3줄</td><td>README 초안 / 직접 작성</td><td><span class="chip wait">제출 때</span></td></tr>
   </tbody></table></div>
@@ -232,9 +236,9 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
   <div class="scroll"><table class="stack"><thead><tr><th>순서</th><th>할 일</th><th>예상 시간</th></tr></thead><tbody>
     <tr><td>1</td><td><s>추적할 값(주제) 하나 확정</s> → 완료: 전 세계 지진 수</td><td>완료</td></tr>
     <tr><td>2</td><td>공식 T04 자산 4종 내려받기 → 해시 대조 → fixture 형식과 RECOVER-D2 재생 맞추기</td><td>1~1.5시간</td></tr>
-    <tr><td>3</td><td>공개 저장소 만들기 → GitHub Pages 켜기 (커밋 작성자는 GitHub 비공개 주소)</td><td>20분</td></tr>
-    <tr><td>4</td><td>첫째 날 "일별 기록 수집" 실행 → 기록 1건 확인</td><td>5분</td></tr>
-    <tr><td>5</td><td>KST 날짜가 바뀐 뒤 다시 실행 → 기록 2건 · 전일 대비 확인 (기다리는 시간은 작업 시간 아님)</td><td>5분</td></tr>
+    <tr><td>3</td><td><s>공개 저장소 만들기 → GitHub Pages 켜기</s> → 완료: QUAKE_Board</td><td>완료</td></tr>
+    <tr><td>4</td><td><s>첫째 날 "일별 기록 수집" 실행</s> → 완료: 12-08 51건</td><td>완료</td></tr>
+    <tr><td>5</td><td>12-09 오후 4시쯤(첫 기록과 비슷한 시각) 다시 실행 → 기록 2건 · 전일 대비 확인 (기다리는 시간은 작업 시간 아님)</td><td>5분</td></tr>
     <tr><td>6</td><td>비밀값 검색 결과 남기기, 확인 방법 4줄 · AI와 나의 판단 3줄 작성 후 제출</td><td>30분</td></tr>
   </tbody></table></div>
   <p class="note">첫 실제 기록을 남기는 날이 늦어질수록 두 번째 날짜도 함께 밀립니다. 저장소 이름은 나중에 바꿀 수 있지만, Pages 주소도 같이 바뀌니 제출 URL은 이름을 확정한 뒤 적습니다.</p>
@@ -243,6 +247,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 40px}
 <section id="diff">
   <h2>차별점</h2>
   <ul class="clean">
+    <li><b>살아 있는 지구본</b>: 지난 24시간 지진을 실제 위치에 찍고, 지역 묶음을 누르면 그쪽으로 돌아가며 나머지는 흐려집니다. 데이터는 대표값과 같은 응답 하나만 씁니다.</li>
     <li><b>숫자 하나에 그치지 않는 정리</b>: "오늘 52건"과 함께 어디서(지역별) 얼마나 세게(규모별) 일어났는지를 같은 응답에서 정리하고, 그 합계가 대표값과 같은지 화면에서 대조합니다.</li>
     <li><b>소스에 묶이지 않는 구조</b>: 데이터셋 정의만 바꾸면 다른 공개 API도 같은 검증·저장·실패 처리를 받습니다.</li>
     <li><b>근거가 보이는 화면</b>: 원본·저장·화면 대조 탭과 전일 대비 계산식을 화면에 그대로 띄워서, 심사자가 따로 계산하지 않아도 일치 여부를 바로 봅니다.</li>

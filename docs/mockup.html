@@ -119,14 +119,19 @@ code{font-family:var(--mono);font-size:11.5px}
 .maxq b{font:20px var(--mono);color:var(--earth)}
 .bdchk{margin:8px 0 0;font-size:11.5px}
 @media(max-width:640px){.bd{grid-template-columns:minmax(0,1fr)}}
+.tiles{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:7px}.tl{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:2px;font-size:11.5px}.tl small{color:var(--soft);font-size:10.5px}.tl.main{border-top:4px solid var(--earth);background:linear-gradient(180deg,var(--earth-soft),var(--paper) 70%)}.tl .big{color:var(--ink)!important}.tn{font:500 18px var(--mono)}.tn.kr{font-family:var(--body);font-weight:700}
+.evline{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:11.5px;color:var(--soft)}.evline b{color:var(--ink)}.evline .more{float:right;color:var(--blue)}
+.globe-mock{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;margin:4px 0 10px}.globe-mock div{display:grid;gap:3px;font-size:12px}.globe-mock small{color:var(--soft)}
+.zchips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.zchips span{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--paper)}.zchips .on{background:var(--earth);border-color:var(--earth);color:#fff;font-weight:700}
+@media(max-width:640px){.tiles{grid-template-columns:1fr 1fr}.tl.main{grid-column:1/-1}}
 </style>
 </head>
 <body>
-<div class="top">지진 관측 보드 · 화면 목업 v0.3</div>
+<div class="top">지진 관측 보드 · 화면 목업 v0.4</div>
 <header class="page">
   <h1>화면 목업</h1>
   <p class="lede">지난 24시간 전 세계 지진 수(USGS) 하나만 보여주는 화면을 상태별로 정리한 시안입니다. 바탕은 연하늘, 지진 주제 포인트는 흑갈색이고, 빨강·주황·초록은 상태 표시에만 씁니다. 번호는 오른쪽 설명과 짝을 이룹니다.</p>
-  <nav class="jump" aria-label="장면 바로가기"><a href="#s1">정상</a><a href="#s2">지역별·규모별 정리</a><a href="#s3">실패 · 오래된 값</a><a href="#s4">원본·저장·화면 대조</a><a href="#s5">휴대폰</a></nav>
+  <nav class="jump" aria-label="장면 바로가기"><a href="#s1">정상</a><a href="#s2">지구본·지역 묶음</a><a href="#s3">실패 · 오래된 값</a><a href="#s4">원본·저장·화면 대조</a><a href="#s5">휴대폰</a></nav>
 </header>
 
 <!-- 1. 정상 -->
@@ -143,17 +148,13 @@ code{font-family:var(--mono);font-size:11.5px}
         <div class="det">
           <div class="det-h"><div><span class="k">지진</span><h3>지난 24시간 전 세계 지진 수</h3></div><div class="btns"><span class="b p">지금 조회</span></div></div>
           <div class="ban ok mark" data-n="1"><b>정상 <code>status: fresh</code> <code>error_code: none</code></b><p>2026-12-09 10:40:05 KST에 미국 지질조사국 (USGS) 지진 관측망에서 받은 값이에요.</p></div>
-          <div class="hero mark" data-n="2">
-            <div><div class="big">47<small>건</small></div><span class="chip c-ok">최신 (fresh)</span></div>
-            <dl class="meta">
-              <div><dt>출처</dt><dd>미국 지질조사국 (USGS)<br><code>earthquake.usgs.gov/…/2.5_day.geojson</code></dd></div>
-              <div><dt>출처 시각</dt><dd>2026-12-09 10:39:11 KST<br><small>원본 1796780351000 (유닉스 밀리초)</small></dd></div>
-              <div><dt>조회 시각</dt><dd>2026-12-09 10:40:05 KST</dd></div>
-              <div><dt>대상</dt><dd>전 세계 · 규모 2.5 이상 · 지난 24시간</dd></div>
-              <div><dt>기준 시간대</dt><dd>Asia/Seoul (UTC+9, KST)</dd></div>
-              <div><dt>상태</dt><dd><span class="chip c-ok">fresh</span> <code>none</code></dd></div>
-            </dl>
+          <div class="tiles mark" data-n="2">
+            <div class="tl main"><small>지난 24시간 지진 · 규모 2.5 이상 · 전 세계</small><div class="big">47<small>건</small></div><span><span class="chip c-ok">최신 (fresh)</span> <b>▼ 전일 대비 -5건</b> <small>(12-08 → 12-09)</small></span></div>
+            <div class="tl"><small>가장 강한 지진</small><b class="tn">M 5.4</b><small>케르마데크 제도 부근 · 03:12 KST</small></div>
+            <div class="tl"><small>가장 많이 일어난 지역</small><b class="tn kr">알래스카</b><small>Alaska · 15건 · 32%</small></div>
+            <div class="tl"><small>규모 4.0 이상</small><b class="tn">20건</b><small>전체 47건 중 43%</small></div>
           </div>
+          <div class="evline"><b>값의 근거</b> USGS · 출처 시각 10:39:11 KST · 조회 10:40:05 KST · Asia/Seoul (UTC+9) <span class="more">자세히 ▾</span></div>
           <div class="tabs"><span class="on">일별 기록</span><span>원본·저장·화면 대조</span><span>실패 재현</span><span>관측 로그</span><span>데이터셋 정의</span></div>
           <div class="pan mark" data-n="3">
             <b>공개 기록</b> <small>기록 2건 · 서로 다른 KST 날짜 2개</small>
@@ -168,33 +169,35 @@ code{font-family:var(--mono);font-size:11.5px}
   </div>
   <ol class="notes">
     <li><span><b>상태 배너 (관측)</b>status와 error_code를 글자로 그대로 보여주고, 언제 어디서 받은 값인지 한 줄로 알려줘요.</span></li>
-    <li><span><b>현재 값 패널</b>값·단위·출처·출처 시각·조회 시각·기준 시간대를 한곳에 모아요. 출처 시각은 유닉스 밀리초 원본도 같이 보여줘요. 흑갈색 띠가 지진 주제 표시예요.</span></li>
+    <li><span><b>요약 타일 · 값의 근거</b>큰 숫자와 전일 대비 옆에 가장 강한 지진 · 가장 많은 지역 · M4.0 이상을 타일로 보여줘요. 출처·출처 시각·조회 시각·시간대는 한 줄로 늘 보이고, "자세히"를 누르면 주소·원본 시각 값이 펼쳐져요.</span></li>
     <li><span><b>일별 기록 (저장)</b>KST 날짜마다 1건. 같은 날 두 번 받으면 "실행 2회"로만 늘어나요. 전일 대비 계산식을 화면에 그대로 써요.</span></li>
   </ol>
 </section>
 
 <!-- 2. 지역별·규모별 -->
 <section class="scene" id="s2">
-  <h2>2. 지역별 · 규모별 정리</h2>
+  <h2>2. 지구본 · 지역 묶음 · 지역별 정리</h2>
   <p class="why">현재 값 패널 바로 아래에 있습니다. "47건"이 어디서, 얼마나 세게 일어났는지 같은 응답 안의 지진 목록으로 나눠 보여줍니다.</p>
   <p class="sample">막대와 건수는 예시입니다.</p>
   <div class="win">
     <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr">https://(계정).github.io/(저장소)/</span></div>
     <div class="app earth"><div style="padding:12px">
       <div class="pan">
+        <div class="globe-mock mark" data-n="5"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#d6e8f7" stroke="#c9dcec"/><path d="M40 70 Q70 40 110 52 Q140 60 150 90 Q130 100 120 120 Q90 110 70 130 Q50 110 40 70Z" fill="#e9e0d6" stroke="#bfae9c"/><path d="M120 140 Q150 135 160 150 Q140 170 115 160Z" fill="#e9e0d6" stroke="#bfae9c"/><g fill="#4a3226" stroke="#fff"><circle cx="70" cy="60" r="5"/><circle cx="78" cy="66" r="3"/><circle cx="62" cy="72" r="3"/><circle cx="130" cy="120" r="7"/><circle cx="145" cy="150" r="4"/><circle cx="100" cy="95" r="3"/></g><circle cx="130" cy="120" r="14" fill="none" stroke="#4a3226" stroke-width="1.5"/></svg><div><b>지금 지구 어디서</b><small>점 크기 = 규모 · 물결 = 최근 3시간 · 점에 마우스를 올리면 회전을 멈추고 "M 5.4 · 케르마데크 제도 부근 · 03:12 KST" 카드가 떠요.</small></div></div>
         <b>지역별 · 규모별 정리</b> <small>조회 2026-12-09 10:40:05 KST 응답 기준</small>
+        <div class="zchips mark" data-n="6"><span class="on">전체 47</span><span>동아시아 6</span><span>남·중앙아시아 1</span><span>동남아·오세아니아 10</span><span>아메리카 27</span><span>유럽·중동·아프리카 3</span><span>남극·대양 0</span></div>
         <div class="bd" style="margin-top:8px">
           <div class="mark" data-n="1">
-            <h5>지역별 <small>12개 지역 · USGS 표기 그대로</small></h5>
+            <h5>지역별 <small>12개 지역 · 한글 표기, 원문은 마우스를 올리면</small></h5>
             <ol class="bars">
-              <li><span>Alaska</span><i style="--w:100%"></i><b>15건</b></li>
-              <li><span>California</span><i style="--w:47%"></i><b>7건</b></li>
-              <li><span>Puerto Rico</span><i style="--w:27%"></i><b>4건</b></li>
-              <li><span>Japan</span><i style="--w:27%"></i><b>4건</b></li>
-              <li><span>Indonesia</span><i style="--w:20%"></i><b>3건</b></li>
-              <li><span>Chile</span><i style="--w:20%"></i><b>3건</b></li>
-              <li><span>Hawaii</span><i style="--w:13%"></i><b>2건</b></li>
-              <li><span>Tonga</span><i style="--w:13%"></i><b>2건</b></li>
+              <li><span>알래스카</span><i style="--w:100%"></i><b>15건</b></li>
+              <li><span>캘리포니아</span><i style="--w:47%"></i><b>7건</b></li>
+              <li><span>푸에르토리코</span><i style="--w:27%"></i><b>4건</b></li>
+              <li><span>일본</span><i style="--w:27%"></i><b>4건</b></li>
+              <li><span>인도네시아</span><i style="--w:20%"></i><b>3건</b></li>
+              <li><span>칠레</span><i style="--w:20%"></i><b>3건</b></li>
+              <li><span>하와이</span><i style="--w:13%"></i><b>2건</b></li>
+              <li><span>통가</span><i style="--w:13%"></i><b>2건</b></li>
               <li class="rest"><span>그 밖의 4개 지역</span><i style="--w:47%"></i><b>7건</b></li>
             </ol>
           </div>
@@ -208,7 +211,7 @@ code{font-family:var(--mono);font-size:11.5px}
                 <li><span>M 6.0 이상</span><i style="--w:0%"></i><b>0건</b></li>
               </ol>
             </div>
-            <div class="maxq mark" data-n="3"><small>가장 강한 지진</small><b>M 5.4</b><span>Kermadec Islands region</span><small>2026-12-09 03:12:40 KST</small></div>
+            <div class="maxq mark" data-n="3"><small>가장 강한 지진</small><b>M 5.4</b><span>케르마데크 제도 부근 (Kermadec Islands region)</span><small>2026-12-09 03:12:40 KST</small></div>
           </div>
         </div>
         <p class="bdchk mark" data-n="4">지역별 합계 <b>47건</b> · 대표값 <code>metadata.count</code> <b>47건</b> <span class="chip c-ok">일치</span></p>
@@ -220,6 +223,8 @@ code{font-family:var(--mono);font-size:11.5px}
     <li><span><b>규모별</b>규모를 네 구간으로 나눠 세요. 대부분은 2.5~3.9의 작은 지진이에요.</span></li>
     <li><span><b>가장 강한 지진</b>규모, 위치, 발생 시각(KST)을 따로 뽑아요.</span></li>
     <li><span><b>합계 대조</b>지역별 합계가 대표값과 같은지 바로 보여줘서, 정리 결과와 큰 숫자가 서로 어긋나지 않음을 확인해요.</span></li>
+    <li><span><b>지구본</b>같은 응답의 좌표로 지진을 찍어요. 천천히 돌고, 끌어서 돌릴 수 있어요.</span></li>
+    <li><span><b>지역 묶음</b>버튼에 묶음별 건수가 보이고, 누르면 막대가 그 묶음만 보여주고 지구본이 그쪽으로 돌아가요. 큰 숫자와 일별 기록은 늘 전체 값이에요.</span></li>
   </ol>
 </section>
 
