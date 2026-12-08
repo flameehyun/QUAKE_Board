@@ -228,3 +228,16 @@ details.raw pre { background: #0f2236; color: #d8e8f7; padding: 12px; border-rad
 .globe-tip.below { transform: translate(-50%, 14px); }
 .globe-tip b { font-size: 13.5px; }
 .globe-tip .t { opacity: .75; font-size: 11.5px; }
+
+/* 값의 근거: 한 줄 요약 + 눌러서 펼치기 */
+.evidence summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.evidence summary::-webkit-details-marker { display: none; }
+.evidence summary .evidence-title { margin: 0; font-size: 13px; color: var(--ink); }
+.ev-summary { font-size: 13px; color: var(--ink-soft); }
+.ev-more { margin-left: auto; font-size: 12.5px; color: var(--blue); font-weight: 500; }
+.ev-more::after { content: " ▾"; }
+.evidence[open] .ev-more::after { content: " ▴"; }
+.evidence[open] .ev-more { font-size: 0; }
+.evidence[open] .ev-more::before { content: "접기"; font-size: 12.5px; }
+.evidence[open] summary { margin-bottom: 10px; }
+.globe-tip[hidden] { display: none; }

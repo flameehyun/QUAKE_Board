@@ -192,6 +192,9 @@
     const srcTz = lg && ds.map.timezone ? Core.getPath(lg.raw, ds.map.timezone) : null;
     $('metaTz').innerHTML = `${esc(Core.TIMEZONE_LABEL)}${srcTz ? `<br><span class="muted small">출처가 밝힌 시간대: ${esc(srcTz)}</span>` : ''}`;
     $('metaStatus').innerHTML = `${chip(st.freshness, v.loading)} <code>error_code: ${esc(st.errorCode)}</code>`;
+    $('evSummary').textContent = lg
+      ? `USGS · 출처 시각 ${fmtStamp(lg.sourceTime).slice(11)} · 조회 ${fmtStamp(lg.fetchedAt).slice(11)} · Asia/Seoul (UTC+9)`
+      : '아직 받은 값이 없어요';
   }
 
   function rawCheck(ds, rec) {

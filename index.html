@@ -70,8 +70,8 @@
       </section>
 
       <!-- 값의 근거 -->
-      <section class="evidence" aria-labelledby="ev-title">
-        <h3 id="ev-title" class="evidence-title">값의 근거</h3>
+      <details class="evidence">
+        <summary><b class="evidence-title">값의 근거</b> <span id="evSummary" class="ev-summary"></span><span class="ev-more">자세히</span></summary>
         <dl class="meta">
           <div><dt>출처</dt><dd><span id="metaProvider"></span><br><a id="metaUrl" class="url" data-show="url" target="_blank" rel="noopener"></a></dd></div>
           <div><dt>출처 시각</dt><dd><span id="metaSourceTime" data-show="sourceTime"></span><br><span class="muted small" id="metaSourceRaw"></span></dd></div>
@@ -80,7 +80,7 @@
           <div><dt>상태</dt><dd id="metaStatus"></dd></div>
         </dl>
         <p class="muted small evidence-place">대상: <span id="metaPlace"></span></p>
-      </section>
+      </details>
 
       <section class="breakdown" aria-labelledby="bd-title">
         <div class="section-head"><h3 class="panel-title" id="bd-title">어디서, 얼마나 세게</h3><span class="muted small" id="bdNote"></span></div>
