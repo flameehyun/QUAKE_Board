@@ -133,7 +133,7 @@ node tests/run.js    # 자동 테스트 (Node 18 이상)
 
 - 비밀키를 쓰지 않습니다.
   - 데이터셋 주소에 `key`, `token`, `serviceKey` 같은 값이 있으면 등록을 거부합니다.
-  - 아래 명령으로 전체 Git 기록을 검색할 수 있습니다. 결과로는 이 명령 자체와, 거부 동작을 시험하는 테스트 속 가짜 값 `serviceKey=abc`만 나옵니다.
+  - 아래 명령으로 전체 Git 기록을 검색할 수 있습니다. 결과에는 실제 키 값이 없습니다. 나오는 것은 비밀값을 막는 검사 코드(`js/core.js`)와 그 테스트 이름·가짜 값 `serviceKey=abc`, 설명 문구에 쓰인 단어뿐입니다.
 
     ```bash
     git grep -n -i -E "api[_-]?key|servicekey|secret|token=|password" $(git rev-list --all)
