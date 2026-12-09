@@ -57,12 +57,13 @@
         <div class="globe-wrap"><svg id="globe" role="img" aria-label="지진 위치 지구본"></svg></div>
         <div class="globe-side">
           <h3 class="panel-title" id="globe-title">지금 지구 어디서</h3>
-          <p class="muted small">지난 24시간 동안 일어난 규모 2.5 이상 지진의 실제 위치예요. 점에 마우스를 올리면 규모·지역·시각이 보여요.</p>
-          <ul class="globe-legend">
-            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="2.5"/></svg>M 2.5</li>
-            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="5"/></svg>M 4.0</li>
-            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="9"/></svg>M 6.0</li>
-            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="4"/><circle class="ring" cx="13" cy="13" r="10"/></svg>최근 3시간</li>
+          <p class="muted small">지난 24시간 동안 일어난 규모 2.5 이상 지진의 실제 위치예요. 강한 지진일수록 점이 크고 진해요. 점에 마우스를 올리면 규모·지역·시각이 보여요.</p>
+          <ul class="globe-legend" aria-label="점 크기와 색: 규모">
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="3" style="--q:#a8743f"/></svg>M 2.5–3.9</li>
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="5" style="--q:#82502a"/></svg>M 4.0–4.9</li>
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="7" style="--q:#5c3119"/></svg>M 5.0–5.9</li>
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="9.5" style="--q:#2e1a12"/></svg>M 6.0 이상</li>
+            <li><svg width="26" height="26" aria-hidden="true"><circle cx="13" cy="13" r="4" style="--q:#82502a"/><circle class="ring" cx="13" cy="13" r="10" style="--q:#82502a"/></svg>최근 3시간</li>
           </ul>
           <p class="muted small">지구본은 천천히 돌아가요. 끌어서 돌려 볼 수도 있어요.</p>
           <p class="muted small" id="globeNote"></p>

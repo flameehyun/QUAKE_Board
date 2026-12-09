@@ -212,15 +212,15 @@ details.raw pre { background: #0f2236; color: #d8e8f7; padding: 12px; border-rad
 .g-sphere { fill: #d6e8f7; stroke: var(--line); stroke-width: 1.5; }
 .g-grat { fill: none; stroke: rgba(29, 95, 166, .14); stroke-width: .6; }
 .g-land { fill: #e9e0d6; stroke: #bfae9c; stroke-width: .6; }
-.q-dot { fill: var(--accent); fill-opacity: .85; stroke: #fff; stroke-width: 1; }
-.q-pulse { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.q-dot { fill: var(--q, var(--accent)); fill-opacity: .92; stroke: #fff; stroke-width: 1; }
+.q-pulse { fill: none; stroke: var(--q, var(--accent)); stroke-width: 1.5; }
 #globe.is-stale .q-dot { fill: var(--warn); }
 #globe.is-stale .q-pulse { stroke: var(--warn); }
 .globe-side p { margin: 0 0 8px; }
 .globe-legend { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; }
 .globe-legend li { display: flex; align-items: center; gap: 4px; }
-.globe-legend circle { fill: var(--accent); fill-opacity: .85; stroke: #fff; }
-.globe-legend circle.ring { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.globe-legend circle { fill: var(--q, var(--accent)); stroke: #fff; }
+.globe-legend circle.ring { fill: none; stroke: var(--q, var(--accent)); stroke-width: 1.5; }
 @media (max-width: 560px) { .globe-card { grid-template-columns: minmax(0, 1fr); } .globe-wrap { max-width: 240px; } }
 .q-hit { fill: transparent; cursor: pointer; }
 .q.active .q-dot { fill: var(--ink); fill-opacity: 1; stroke-width: 2; }

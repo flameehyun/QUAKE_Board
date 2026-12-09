@@ -11,6 +11,9 @@
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const W = 420, H = 420, RECENT_MS = 3 * 3600e3;
+  // 규모 구간별 색: 한 가지 갈색 계열을 연한 색 → 진한 색으로 (바다·땅 바탕과 모두 3:1 이상)
+  const MAG_COLORS = [[4, '#a8743f'], [5, '#82502a'], [6, '#5c3119'], [Infinity, '#2e1a12']];
+  const magColor = (m) => MAG_COLORS.find(([max]) => m < max)[1];
   const S = { quakes: [], land: null, rot: [150, -30], drag: false, hover: null, zone: 'all', target: null };
   const tip = document.createElement('div');
   tip.className = 'globe-tip';
@@ -72,7 +75,7 @@
   window.Globe.update = function (raw, stale, label) {
     const feats = raw && Array.isArray(raw.features) ? raw.features : [];
     const now = Date.now();
-    S.quakes = feats.filter((f) => f.geometry && Array.isArray(f.geometry.coordinates)).map((f, i) => {
+    S.quakes =feats.filter((f) => f.geometry && Array.isArray(f.geometry.coordinates)).map((f, i) => {
       const p = f.properties || {};
       const mag = typeof p.mag === 'number' ? p.mag : 2.5;
       return { id: f.id || i, coord: f.geometry.coordinates.slice(0, 2), mag, r: 2.2 + Math.max(0, mag - 2.5) * 2.2,
@@ -92,6 +95,7 @@
       .classed('recent', (d) => d.recent)
       .each(function (d) {
         const g = d3.select(this);
+        g.style('--q', magColor(d.mag));
         g.select('.q-dot').attr('r', d.r);
         g.select('.q-pulse').attr('r', d.r).style('opacity', d.recent ? 1 : 0);
         g.select('.q-hit').attr('r', d.r + 7);
