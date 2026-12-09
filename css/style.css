@@ -271,6 +271,13 @@ details.raw pre { background: #0f2236; color: #d8e8f7; padding: 12px; border-rad
 .day-note { flex-basis: 100%; font-size: 12.5px; color: var(--ink); background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 5px 10px; border-radius: 4px; }
 .globe-card.is-past { box-shadow: inset 0 0 0 2px var(--accent-soft); }
 .safety { margin-top: 16px; }
-.safety-body ul { margin: 10px 0 8px; padding-left: 18px; display: grid; gap: 5px; font-size: 14px; }
-.safety-body li b { color: var(--ink); margin-right: 6px; }
-.safety-body p { margin: 0; }
+.safety-steps { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.safety-steps li { background: var(--accent-soft); border-radius: 10px; padding: 12px; display: grid; gap: 4px; align-content: start; font-size: 13.5px; line-height: 1.5; }
+.safety-steps b { font-size: 14.5px; color: var(--ink); }
+.step-no { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.safety-kit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; margin-bottom: 10px; }
+.safety-kit b { margin-right: 4px; }
+.kit { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--paper); }
+.safety-note { margin: 0; font-size: 12.5px; color: var(--ink-soft); border-top: 1px solid var(--line); padding-top: 8px; }
+@media (max-width: 960px) { .safety-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .safety-steps { grid-template-columns: minmax(0, 1fr); } }
