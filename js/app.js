@@ -14,6 +14,7 @@
     selected: null,
     tab: 'records',
     zone: 'all',         // 지역 묶음 선택
+    day: 'live',         // 날짜 보기: live 또는 저장된 기록 날짜
   };
 
   // ---------- 데이터셋 ----------
@@ -88,34 +89,51 @@
   function renderBreakdown(v) {
     const lg = v.status.lastGood;
     const stale = v.status.freshness === 'stale';
-    const bd = lg ? Core.quakeBreakdown(lg.raw) : null;
-    $('bdNote').textContent = lg ? `조회 ${fmtStamp(lg.fetchedAt)} 응답 기준${stale ? ' · 오래된 값 (stale)' : ''}` : '';
-    $('breakdown').closest('.breakdown').classList.toggle('is-stale', stale);
+    const bd = lg ? Core.quakeBreakdown(lg.raw) : null; // 요약 타일은 늘 지금 값
+
+    // 날짜 보기: 저장된 일별 기록의 원본 응답으로 지구본·지역별·규모별만 다시 그림 (대표값·타일·일별 기록은 그대로)
+    const days = (S.publicRecords[S.selected] || []).filter((r) => r.raw && Array.isArray(r.raw.features));
+    if (S.day !== 'live' && !days.some((r) => r.date === S.day)) S.day = 'live';
+    const past = S.day === 'live' ? null : days.find((r) => r.date === S.day);
+    const src = past || lg;
+    const vb = src ? Core.quakeBreakdown(src.raw) : null;
+    $('dayBar').innerHTML = days.length ? `<span class="muted small">보는 날짜</span>
+      <button type="button" class="zone-btn" data-day="live" aria-pressed="${!past}">지금 (실시간)</button>
+      ${[...days].reverse().map((r) => `<button type="button" class="zone-btn" data-day="${esc(r.date)}" aria-pressed="${!!past && past.date === r.date}">${esc(r.date.slice(5))} 기록 <span class="n">${esc(r.value)}건</span></button>`).join('')}
+      ${past ? `<span class="day-note">저장된 ${esc(past.date)} 기록(조회 ${esc(fmtStamp(past.fetchedAt))})을 보는 중이에요. 맨 위 숫자는 지금 값 그대로예요.</span>` : ''}` : '';
+    document.querySelector('.globe-card').classList.toggle('is-past', !!past);
+    $('globe-title').textContent = past ? `${past.date.slice(5)} 기록 · 지구 어디서` : '지금 지구 어디서';
+    $('bdNote').textContent = past
+      ? `저장된 ${past.date} 기록 · 조회 ${fmtStamp(past.fetchedAt)} 응답 기준`
+      : lg ? `조회 ${fmtStamp(lg.fetchedAt)} 응답 기준${stale ? ' · 오래된 값 (stale)' : ''}` : '';
+    $('breakdown').closest('.breakdown').classList.toggle('is-stale', stale && !past);
     document.querySelector('.summary').classList.toggle('is-stale', stale);
-    window.Globe.update(bd ? lg.raw : null, stale, (p) => ({
+    window.Globe.update(vb ? src.raw : null, stale && !past, (p) => ({
       head: `M ${typeof p.mag === 'number' ? p.mag.toFixed(1) : '?'} · ${Core.regionKo(Core.regionOf(p.place)) || Core.regionOf(p.place)}`,
       place: p.place || '위치 미상',
       time: typeof p.time === 'number' ? fmtStamp(Core.kstStamp(new Date(p.time))) : '',
     }));
 
     const tile = (id, num, sub) => { $(id).textContent = num; $(`${id}Sub`) && ($(`${id}Sub`).textContent = sub || ''); };
-    if (!bd) {
+    if (!bd && !vb) {
       ['tileMaxMag', 'tileTopRegion', 'tileM4'].forEach((id) => { $(id).textContent = '–'; });
       ['tileMaxPlace', 'tileTopRegionSub', 'tileM4Sub'].forEach((id) => { $(id).textContent = ''; });
       $('breakdown').innerHTML = '<p class="empty">아직 정상 응답이 없어요.</p>';
       return;
     }
-    // 요약 타일
+    const ko = (n) => Core.regionKo(n) || n;
+    // 요약 타일 (늘 지금 값)
+    if (bd) {
     $('tileMaxMag').innerHTML = bd.strongest ? `<i class="mag-dot big" style="--q:${Core.magColor(bd.strongest.mag)}"></i>M ${bd.strongest.mag.toFixed(1)}` : '–';
     $('tileMaxPlace').textContent = bd.strongest ? `${Core.regionKo(Core.regionOf(bd.strongest.place)) ? `${Core.regionKo(Core.regionOf(bd.strongest.place))} · ` : ''}${bd.strongest.place} · ${fmtStamp(bd.strongest.time).slice(5)}` : '';
     const topR = bd.regions[0];
-    const ko = (n) => Core.regionKo(n) || n;
     tile('tileTopRegion', topR ? ko(topR.name) : '–', topR ? `${topR.name !== ko(topR.name) ? `${topR.name} · ` : ''}${topR.count}건 · 전체의 ${Math.round((topR.count / bd.total) * 100)}%` : '');
     const m4 = bd.bands.slice(1).reduce((s, b) => s + b.count, 0);
     tile('tileM4', `${m4}건`, `전체 ${bd.total}건 중 ${bd.total ? Math.round((m4 / bd.total) * 100) : 0}%`);
+    }
 
     // 지역 묶음: 버튼(묶음별 건수) → 아래 막대와 지구본이 함께 바뀜. 요약 타일·대표값은 늘 전체
-    const feats = Array.isArray(lg.raw.features) ? lg.raw.features : [];
+    const feats = Array.isArray(src.raw.features) ? src.raw.features : [];
     const zoneOfF = (f) => Core.zoneOf(f.geometry && f.geometry.coordinates);
     const zc = {};
     feats.forEach((f) => { const z = zoneOfF(f); zc[z] = (zc[z] || 0) + 1; });
@@ -125,7 +143,7 @@
     }).join('');
     window.Globe.setZone(S.zone, (Core.ZONES.find((z) => z.id === S.zone) || {}).center, zoneOfF);
     const zf = S.zone === 'all' ? feats : feats.filter((f) => zoneOfF(f) === S.zone);
-    const zb = S.zone === 'all' ? bd : Core.quakeBreakdown({ metadata: { count: zf.length }, features: zf });
+    const zb = S.zone === 'all' ? vb : Core.quakeBreakdown({ metadata: { count: zf.length }, features: zf });
     const zLabel = (Core.ZONES.find((z) => z.id === S.zone) || {}).label;
 
     // 막대 (한 계열: 범례 없이 제목이 이름, 숫자는 글자색, 막대마다 마우스 설명)
@@ -144,7 +162,7 @@
     const bmax = Math.max(1, ...zb.bands.map((b) => b.count));
     const check = S.zone === 'all'
       ? `지역별 합계 <b>${zb.total}건</b> = 대표값 <code>metadata.count</code> <b>${esc(zb.count)}건</b> ${zb.matches ? '<span class="chip fresh">일치</span>' : '<span class="chip error">불일치</span>'}`
-      : `<b>${esc(zLabel)} ${zb.total}건</b> · 전체 ${bd.total}건 중 ${Math.round((zb.total / bd.total) * 100)}%`;
+      : `<b>${esc(zLabel)} ${zb.total}건</b> · 전체 ${vb.total}건 중 ${Math.round((zb.total / vb.total) * 100)}%`;
     $('breakdown').innerHTML = `
       <div class="bd-grid">
         <div class="card">
@@ -446,6 +464,12 @@
       const fx = S.fixtures.find((f) => f.id === b.dataset.fixture);
       check(S.selected, fx);
       $('banner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    $('dayBar').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-day]');
+      if (!b) return;
+      S.day = b.dataset.day;
+      renderBreakdown(viewOf(S.selected));
     });
     $('zoneBar').addEventListener('click', (e) => {
       const b = e.target.closest('[data-zone]');
