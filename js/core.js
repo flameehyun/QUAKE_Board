@@ -407,6 +407,9 @@
   // ---------- 지진 응답(USGS GeoJSON) 정리: 지역별 · 규모별 · 최대 규모 ----------
   // 화면의 대표값(metadata.count)과 같은 응답의 features 목록에서 계산합니다.
   const REGION_ALIAS = { CA: 'California', NV: 'Nevada', MX: 'Mexico', 'B.C.': 'Mexico' };
+  // 규모 구간별 색: 갈색 한 계열, 연한 색 → 진한 색 (바다·땅 바탕과 3:1 이상)
+  const MAG_COLORS = [[4, '#a8743f'], [5, '#82502a'], [6, '#5c3119'], [Infinity, '#2e1a12']];
+  const magColor = (m) => MAG_COLORS.find(([max]) => (typeof m === 'number' ? m : 2.5) < max)[1];
   const MAG_BANDS = [
     { label: '2.5 ~ 3.9', min: -Infinity, max: 4 },
     { label: '4.0 ~ 4.9', min: 4, max: 5 },
@@ -525,6 +528,6 @@
     kstDateKey, kstStamp, roundTo, getPath, validateDataset, normalize, fetchDataset,
     toRecord, upsertDaily, withChanges, nextStatus, fixtureTransport,
     CONTRACT_CODE, contractCode, T04_FILES, T04_SEQ, validateReading, evalReset, evalApply, evalRun,
-    regionOf, regionKo, quakeBreakdown, ZONES, zoneOf,
+    regionOf, regionKo, quakeBreakdown, ZONES, zoneOf, MAG_COLORS, magColor,
   };
 });

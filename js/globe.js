@@ -11,9 +11,7 @@
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const W = 420, H = 420, RECENT_MS = 3 * 3600e3;
-  // 규모 구간별 색: 한 가지 갈색 계열을 연한 색 → 진한 색으로 (바다·땅 바탕과 모두 3:1 이상)
-  const MAG_COLORS = [[4, '#a8743f'], [5, '#82502a'], [6, '#5c3119'], [Infinity, '#2e1a12']];
-  const magColor = (m) => MAG_COLORS.find(([max]) => m < max)[1];
+  const magColor = (m) => Core.magColor(m);
   const S = { quakes: [], land: null, rot: [150, -30], drag: false, hover: null, zone: 'all', target: null };
   const tip = document.createElement('div');
   tip.className = 'globe-tip';
@@ -109,7 +107,7 @@
   function showTip(d) {
     S.hover = d;
     gq.selectAll('g.q').classed('active', (q) => q === d);
-    tip.innerHTML = `<b>${escT(d.text.head)}</b><span>${escT(d.text.place)}</span><span class="t">${escT(d.text.time)}</span>`;
+    tip.innerHTML = `<b><i class="mag-dot" style="--q:${magColor(d.mag)}"></i>${escT(d.text.head)}</b><span>${escT(d.text.place)}</span><span class="t">${escT(d.text.time)}</span>`;
     tip.hidden = false;
     const [x, y] = proj(d.coord);
     const k = svgEl.clientWidth / W;

@@ -264,3 +264,6 @@ details.raw pre { background: #0f2236; color: #d8e8f7; padding: 12px; border-rad
 .replay > * { min-width: 0; }
 .replay-status p { overflow-wrap: anywhere; }
 .replay .panel-title .muted { display: block; font-weight: 400; margin-top: 2px; }
+.mag-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--q); border: 1.5px solid #fff; margin-right: 6px; vertical-align: middle; }
+.mag-dot.big { width: 14px; height: 14px; }
+.breakdown.is-stale .bd-bar span { background: var(--warn) !important; }

@@ -106,7 +106,7 @@
       return;
     }
     // 요약 타일
-    $('tileMaxMag').textContent = bd.strongest ? `M ${bd.strongest.mag.toFixed(1)}` : '–';
+    $('tileMaxMag').innerHTML = bd.strongest ? `<i class="mag-dot big" style="--q:${Core.magColor(bd.strongest.mag)}"></i>M ${bd.strongest.mag.toFixed(1)}` : '–';
     $('tileMaxPlace').textContent = bd.strongest ? `${Core.regionKo(Core.regionOf(bd.strongest.place)) ? `${Core.regionKo(Core.regionOf(bd.strongest.place))} · ` : ''}${bd.strongest.place} · ${fmtStamp(bd.strongest.time).slice(5)}` : '';
     const topR = bd.regions[0];
     const ko = (n) => Core.regionKo(n) || n;
@@ -131,7 +131,7 @@
     // 막대 (한 계열: 범례 없이 제목이 이름, 숫자는 글자색, 막대마다 마우스 설명)
     const rows = (items, max, total) => items.map((r) => `<li class="${r.cls || ''}" title="${esc(r.orig ? `${r.name} (USGS: ${r.orig})` : r.name)}: ${r.count}건 (${Math.round((r.count / total) * 100)}%)">
         <span class="bd-name">${esc(r.name)}</span>
-        <span class="bd-bar" aria-hidden="true">${r.cls === 'bd-rest' ? '' : `<span style="width:${(r.count / max) * 100}%"></span>`}</span>
+        <span class="bd-bar" aria-hidden="true">${r.cls === 'bd-rest' ? '' : `<span style="width:${(r.count / max) * 100}%${r.color ? `;background:${r.color}` : ''}"></span>`}</span>
         <span class="bd-num">${r.count}</span></li>`).join('');
     if (!zb.total) {
       $('breakdown').innerHTML = `<p class="empty">지난 24시간 동안 ${esc(zLabel)}에서는 규모 2.5 이상 지진이 없었어요.</p>`;
@@ -154,7 +154,7 @@
         </div>
         <div class="card">
           <h4>규모별 <span class="muted small">${S.zone === 'all' ? '' : `${esc(zLabel)} · `}단위 건</span></h4>
-          <ol class="bd-list">${rows(zb.bands.map((b) => ({ name: `M ${b.label}`, count: b.count })), bmax, zb.total)}</ol>
+          <ol class="bd-list">${rows(zb.bands.map((b, i) => ({ name: `M ${b.label}`, count: b.count, color: Core.MAG_COLORS[i][1] })), bmax, zb.total)}</ol>
           <p class="bd-check">${check}</p>
         </div>
       </div>`;
